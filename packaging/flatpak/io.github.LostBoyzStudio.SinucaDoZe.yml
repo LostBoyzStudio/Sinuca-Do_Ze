@@ -1,6 +1,6 @@
 # Receita do Flatpak (Flathub). Teste local:
 #   flatpak-builder --user --install --force-clean _flatpak packaging/flatpak/io.github.LostBoyzStudio.SinucaDoZe.yml
-# Para enviar ao Flathub, troque a fonte do executável por "url" (release no GitHub) + "sha256".
+# Versão nova: gere o build "Linux (lojas)", publique num release e troque "url" e "sha256" abaixo.
 app-id: io.github.LostBoyzStudio.SinucaDoZe
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
@@ -22,8 +22,9 @@ modules:
       - install -Dm644 io.github.LostBoyzStudio.SinucaDoZe.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
       - install -Dm644 io.github.LostBoyzStudio.SinucaDoZe.png ${FLATPAK_DEST}/share/icons/hicolor/512x512/apps/io.github.LostBoyzStudio.SinucaDoZe.png
     sources:
-      - type: file
-        path: ../../build/lojas/SinucaDoZe.x86_64   # build "Linux (lojas)": sem as músicas da radiola
+      - type: file   # build "Linux (lojas)", sem as músicas da radiola (release v1.0 no GitHub)
+        url: https://github.com/LostBoyzStudio/Sinuca-Do_Ze/releases/download/v1.0/SinucaDoZe.x86_64
+        sha256: abd1cb02128be91aa157cb02d97ee5514a09b4666f4e832ba5981c77b8a2ee3c
       - type: file
         path: ../io.github.LostBoyzStudio.SinucaDoZe.desktop
       - type: file
