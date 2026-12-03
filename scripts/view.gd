@@ -1,0 +1,580 @@
+@tool
+extends Node3D
+## Apresentação 3D: buteco, mesa, bolas, taco, mira e câmeras, tudo gerado por código.
+## Também traduz os eventos da física em som (sempre) e efeitos especiais (no roguelite).
+
+const Table := preload("res://scripts/physics.gd")
+const Toon := preload("res://scripts/toon.gd")
+const Bar := preload("res://scripts/bar.gd")
+const Fx := preload("res://scripts/fx.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+const COLORS := [Color("fffbea"), Color("ffc300"), Color("1b5fe6"), Color("ef233c"), Color("8e2de2"),
+	Color("ff7b00"), Color("13a34a"), Color("9b2226"), Color("161616")]
+
+enum Cam { FIRST, OPEN, TOP }
+const CAM_NAMES := ["1ª pessoa", "Aberta", "De cima"]
+
+var camera: Camera3D
+var cam_mode: int = Cam.FIRST
+var orbit := false   ## Menus: a câmera passeia pelo bar.
+var placing := false ## Bola na mão: força a vista de cima para tocar na mesa.
+var seated := false  ## Menu: olhar do jogador sentado no bar (o lobby atualiza "seat").
+var seat := Transform3D()
+var fx: Fx
+var sfx: Sfx
+var mood := 0        ## 0 clássico, 1 roguelite, 2 chefe.
+
+var bar: Bar
+var _balls := {}
+var _pockets: Array = []
+var _extras: Array = []
+var _trail: CPUParticles3D
+var _lines: Array[MeshInstance3D] = [] ## Segmentos da projeção da mira.
+var _ghost: MeshInstance3D ## Anel da "bola fantasma": onde a branca vai encostar.
+var _falling := {} ## num -> Tween da bola descendo na caçapa.
+var _stick: Node3D
+var skin := "classico" ## Taco equipado (skins.gd).
+var preview := "" ## Taco na vitrine da loja ("" = sem vitrine).
+var _hammer: Node3D ## Cão da espingarda (gira ao engatilhar).
+var _built := "" ## Skin montada agora: a de quem está tacando (jogador, bot ou amigo).
+var _aim_from := Vector2(-0.65, 0.0)
+var _aim_dir := Vector2.RIGHT
+var _watching := false ## Depois da tacada a 1ª pessoa sobe um pouco para ver as bolas.
+var _view := Transform3D()
+var _fov := 60.0
+var _trauma := 0.0
+var _orbit_angle := 0.0
+var _drunk := 0.0 ## 0 sóbrio .. 1 "modo impossível": balança a câmera, borra e fecha os olhos.
+var _vignette: ShaderMaterial
+const VIGNETTE := """
+shader_type canvas_item;
+uniform float amount = 0.0;
+void fragment() {
+	float r = length((UV - 0.5) * vec2(1.7, 1.0));
+	float blink = 0.5 + 0.5 * sin(TIME * 0.8); // as pálpebras pesam e abrem de novo
+	float edge = smoothstep(0.85 - amount * 0.55 - blink * amount * 0.2, 1.0, r);
+	COLOR = vec4(0.04, 0.0, 0.03, edge * min(1.0, amount * 1.5));
+}
+"""
+
+func _ready() -> void:
+	bar = get_parent().get_node("Bar") # o bar é a cena cenas/bar.tscn, editável no editor
+	if not Engine.is_editor_hint(): # som e efeitos só durante o jogo
+		fx = Fx.new()
+		add_child(fx)
+		sfx = Sfx.new()
+		add_child(sfx)
+	camera = Camera3D.new()
+	camera.near = 0.02
+	camera.attributes = CameraAttributesPractical.new()
+	add_child(camera)
+	if not Engine.is_editor_hint():
+		var layer := CanvasLayer.new()
+		layer.layer = 0 # acima do 3D, abaixo do HUD
+		add_child(layer)
+		var veil := ColorRect.new()
+		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_vignette = ShaderMaterial.new()
+		_vignette.shader = Shader.new()
+		_vignette.shader.code = VIGNETTE
+		veil.material = _vignette
+		layer.add_child(veil)
+	_build_table()
+	for i in 8:
+		_lines.append(_flat_line(Color.WHITE))
+	_ghost = MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = Table.R * 0.8
+	ring.outer_radius = Table.R
+	_ghost.mesh = ring
+	_ghost.material_override = _flat(Color.WHITE)
+	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ghost)
+	_build_stick()
+	hide_aim()
+	_view = _camera_target(0.0)
+
+# ---------- Construção ----------
+
+func _build_table() -> void:
+	var w := Table.HALF_W * 2.0
+	var h := Table.HALF_H * 2.0
+	var wood := Color("9c5a2b")
+	Toon.box(self, Vector3(w + 0.3, 0.12, h + 0.3), Vector3(0, -0.07, 0), wood, 0.012)
+	Toon.box(self, Vector3(w + 0.1, 0.12, h + 0.1), Vector3(0, -0.19, 0), Color("6f3b18"), 0.01)
+	var felt := Toon.box(self, Vector3(w, 0.05, h), Vector3(0, -0.025, 0), Color("0e7d45"), 0.0)
+	felt.material_override.roughness = 1.0
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			Toon.box(self, Vector3(0.16, 0.62, 0.16), Vector3(sx * 1.15, -0.5, sz * 0.5), Color("5e3417"), 0.012)
+	var cushion := Color("0b6a3a")
+	for side in [-1.0, 1.0]:
+		for half in [-1.0, 1.0]:
+			Toon.box(self, Vector3(Table.HALF_W - 0.16, 0.06, 0.07), Vector3(half * Table.HALF_W * 0.5, 0.02, side * (Table.HALF_H + 0.036)), cushion, 0.004)
+		Toon.box(self, Vector3(0.07, 0.06, h - 0.2), Vector3(side * (Table.HALF_W + 0.036), 0.02, 0), cushion, 0.004)
+	# Diamantes de marcação nas bordas
+	for k in [-3, -2, -1, 1, 2, 3]:
+		for side in [-1.0, 1.0]:
+			Toon.box(self, Vector3(0.02, 0.005, 0.02), Vector3(k * Table.HALF_W / 4.0, 0.0, side * (Table.HALF_H + 0.12)), Color("fff3c4"), 0.0)
+	for k in [-1, 1]:
+		for side in [-1.0, 1.0]:
+			Toon.box(self, Vector3(0.02, 0.005, 0.02), Vector3(side * (Table.HALF_W + 0.12), 0.0, k * Table.HALF_H / 2.0), Color("fff3c4"), 0.0)
+	for p in Table.new().pockets():
+		Toon.cyl(self, 0.08, 0.06, 0.1, Vector3(p.x, -0.06, p.y), Color("2b1a10"), 0.006)
+		var disc := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 1.0
+		mesh.bottom_radius = 1.0
+		mesh.height = 0.004
+		disc.mesh = mesh
+		disc.material_override = _flat(Color("0a0608"))
+		disc.position = Vector3(p.x, 0.003, p.y)
+		add_child(disc)
+		_pockets.append(disc)
+
+func _flat(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	return m
+
+func _flat_line(color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1, 0.003, 0.008)
+	node.mesh = mesh
+	node.material_override = _flat(color)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return node
+
+func _build_stick() -> void:
+	_stick = Node3D.new()
+	add_child(_stick)
+	_build_skin(skin)
+
+## Troca o taco equipado (a loja chama ao comprar/equipar).
+func use_skin(id: String) -> void:
+	skin = id
+	_build_skin(id)
+
+## Monta o taco de quem vai tacar (só remonta se mudou).
+func wear(id: String) -> void:
+	if id != _built:
+		_build_skin(id)
+
+## Vitrine da loja: o taco gira em cima da mesa com a câmera parada olhando para ele.
+func preview_skin(id: String) -> void:
+	preview = id
+	_build_skin(id if id != "" else skin)
+	_stick.visible = id != ""
+
+## Modelo de cada skin, ao longo do eixo Y local (+Y = ponta, sempre em 0.555; +Z = para cima).
+func _build_skin(id: String) -> void:
+	for part in _stick.get_children():
+		part.free()
+	_hammer = null
+	_built = id
+	match id:
+		"vassoura":
+			Toon.cyl(_stick, 0.011, 0.011, 1.04, Vector3(0, 0.035, 0), Color("e8c07d"), 0.003)
+			Toon.cyl(_stick, 0.0125, 0.0125, 0.07, Vector3(0, -0.52, 0), Color("3a86ff"), 0.003) # ponteira de plástico
+			Toon.cyl(_stick, 0.0115, 0.0115, 0.012, Vector3(0, 0.549, 0), Color("ef233c"), 0.002) # rosca
+		"brasil":
+			_classic_shape(Color("009c3b"), Color("ffdf00"), Color("ffdf00"), Color("002776"))
+			for y in [0.0, 0.12, 0.24, 0.36]:
+				Toon.cyl(_stick, 0.0112, 0.0112, 0.025, Vector3(0, y, 0), Color("009c3b"), 0.0)
+		"neon":
+			_classic_shape(Color("1b1622"), Color("1b1622"), Color("2b2d42"), Color("4cc9f0"))
+			for i in 5:
+				var band := Toon.cyl(_stick, 0.0122, 0.0122, 0.018, Vector3(0, -0.4 + i * 0.2, 0), Color.WHITE, 0.0)
+				band.material_override = Toon.glow(Color("4cc9f0") if i % 2 == 0 else Color("ff4dd8"), 3.0)
+		"ouro":
+			_classic_shape(Color("b8860b"), Color("fff3b0"), Color("ffd60a"), Color("fff3b0"))
+			for part in _stick.get_children():
+				var m: StandardMaterial3D = part.material_override
+				m.metallic = 0.85
+				m.roughness = 0.25
+				m.emission_enabled = true
+				m.emission = Color("ffb703")
+				m.emission_energy_multiplier = 0.35
+		"espingarda":
+			var steel := Color("2b2d42")
+			var wood := Color("5c3317") # nogueira (a luz cartoon clareia bastante)
+			Toon.cyl(_stick, 0.012, 0.012, 0.5, Vector3(0, 0.305, 0), steel, 0.003, 0.25) # cano
+			Toon.cyl(_stick, 0.0145, 0.0145, 0.02, Vector3(0, 0.545, 0), Color("14141a"), 0.002, 0.25) # boca
+			Toon.box(_stick, Vector3(0.004, 0.008, 0.006), Vector3(0, 0.535, 0.014), Color("ffd60a"), 0.0) # mira
+			Toon.box(_stick, Vector3(0.03, 0.2, 0.024), Vector3(0, 0.2, -0.017), wood, 0.003) # telha de madeira
+			Toon.box(_stick, Vector3(0.032, 0.11, 0.045), Vector3(0, 0.0, -0.005), Color("3d405b"), 0.003, 0.3) # culatra
+			Toon.box(_stick, Vector3(0.006, 0.05, 0.02), Vector3(0, -0.01, -0.04), Color("14141a"), 0.0) # guarda-mato
+			Toon.box(_stick, Vector3(0.036, 0.3, 0.05), Vector3(0, -0.2, -0.03), wood, 0.003) # coronha
+			Toon.box(_stick, Vector3(0.04, 0.02, 0.07), Vector3(0, -0.355, -0.04), Color("2b1a10"), 0.003)
+			_hammer = Node3D.new()
+			_hammer.position = Vector3(0, -0.035, 0.018)
+			_stick.add_child(_hammer)
+			Toon.box(_hammer, Vector3(0.008, 0.01, 0.022), Vector3(0, 0, 0.01), Color("14141a"), 0.002)
+		_:
+			_classic_shape(Color("2b1a10"), Color("ffc300"), Color("e9c46a"), Color("3a86ff"))
+
+## O formato do taco do bar (cabo, anel, haste, virola e ponta), com as cores de cada skin.
+func _classic_shape(butt: Color, ring: Color, shaft: Color, tip: Color) -> void:
+	Toon.cyl(_stick, 0.011, 0.016, 0.42, Vector3(0, -0.34, 0), butt, 0.003)
+	Toon.cyl(_stick, 0.0115, 0.0118, 0.03, Vector3(0, -0.115, 0), ring, 0.003)
+	Toon.cyl(_stick, 0.0075, 0.0115, 0.63, Vector3(0, 0.215, 0), shaft, 0.003)
+	Toon.cyl(_stick, 0.0075, 0.0075, 0.015, Vector3(0, 0.5375, 0), Color("fffbea"), 0.002)
+	Toon.cyl(_stick, 0.007, 0.0075, 0.008, Vector3(0, 0.549, 0), tip, 0.002)
+
+## Base com Y ao longo do taco e Z sempre "para cima" (a coronha da espingarda não gira de lado).
+static func _along(axis: Vector3) -> Basis:
+	var y := axis.normalized()
+	var x := y.cross(Vector3.UP).normalized()
+	return Basis(x, y, x.cross(y))
+
+static func ball_color(num: int) -> Color:
+	return COLORS[num - 8 if num > 8 else num]
+
+func build_balls(table: Table) -> void:
+	for node in _balls.values():
+		node.queue_free()
+	for node in _extras:
+		node.queue_free()
+	for tw in _falling.values():
+		tw.kill()
+	_falling = {}
+	_balls = {}
+	_extras = []
+	_trail = null
+	var fancy := mood > 0
+	for b in table.balls:
+		var num: int = b.num
+		var striped := num > 8
+		var color := ball_color(num)
+		var node := Toon.add(self, _sphere(Table.R), COLORS[0] if striped else color, Vector3.ZERO, 0.0022, 0.12)
+		if striped:
+			var band := CylinderMesh.new()
+			band.top_radius = Table.R * 1.015
+			band.bottom_radius = Table.R * 1.015
+			band.height = Table.R
+			var ring := MeshInstance3D.new()
+			ring.mesh = band
+			ring.material_override = Toon.material(color, 0.12)
+			node.add_child(ring)
+		if num > 0:
+			var label := Label3D.new()
+			label.text = str(num)
+			label.font_size = 48
+			label.pixel_size = 0.0006
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.outline_modulate = Toon.INK
+			label.outline_size = 14
+			label.position = Vector3(0, Table.R * 1.3, 0)
+			node.add_child(label)
+		if num == 0 and fx: # no roguelite sempre; fora dele só na tacada do Taco de Ouro (ver sync)
+			_trail = fx.trail(node, (Color("c77dff") if mood == 1 else Color("ff4d4d")) if fancy else Color("ffd60a"))
+			if table.blast > 0.0: # Giz Explosivo: a branca fica em brasa
+				var mat: StandardMaterial3D = node.material_override
+				mat.emission_enabled = true
+				mat.emission = Color("ff7b00")
+				mat.emission_energy_multiplier = 0.5
+		_balls[num] = node
+	if fancy and table.magnet > 0.0:
+		for p in table.pockets():
+			_extras.append(fx.swirl(Vector3(p.x, 0.01, p.y), Color("4cc9f0")))
+	sync(table, 0.0)
+
+func _sphere(radius: float) -> SphereMesh:
+	var s := SphereMesh.new()
+	s.radius = radius
+	s.height = radius * 2.0
+	return s
+
+func set_mood(value: int) -> void:
+	mood = value
+	bar.set_mood(value)
+
+# ---------- Por quadro ----------
+
+func sync(table: Table, delta: float) -> void:
+	for disc in _pockets:
+		disc.scale = Vector3(table.pocket_radius, 1.0, table.pocket_radius)
+	for b in table.balls:
+		var node: MeshInstance3D = _balls[b.num]
+		if _falling.has(b.num):
+			if not b.alive:
+				continue # a animação da caçapa cuida dela
+			_falling[b.num].kill() # voltou para a mesa (branca reposta) antes de terminar de cair
+			_falling.erase(b.num)
+			node.scale = Vector3.ONE
+		node.visible = b.alive
+		node.position = Vector3(b.pos.x, Table.R, b.pos.y)
+		var v: Vector2 = b.vel
+		if v.length() > 0.001:
+			var axis := Vector3(v.y, 0, -v.x).normalized()
+			node.global_rotate(axis, v.length() * delta / Table.R)
+	if _trail:
+		_trail.emitting = table.ball(0).alive and table.ball(0).vel.length() > 0.3 and (mood > 0 or _built == "ouro")
+
+func _process(delta: float) -> void:
+	var target := _camera_target(delta)
+	# Sentado, a câmera segue o olhar quase na hora; nas transições ela "caminha" devagar.
+	var speed := 25.0 if seated and _view.origin.distance_to(seat.origin) < 0.1 else 5.0
+	var weight := 1.0 - exp(-delta * speed)
+	_view = _view.interpolate_with(target, weight)
+	camera.fov = lerpf(camera.fov, _fov, weight)
+	# Tremida: "trauma" cai com o tempo; o quadrado deixa tremidas pequenas quase invisíveis.
+	_trauma = maxf(0.0, _trauma - delta * 1.6)
+	var s := _trauma * _trauma
+	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * s * 0.025
+	var basis := _view.basis.rotated(Vector3.FORWARD, randf_range(-1, 1) * s * 0.03)
+	if _drunk > 0.0 and not seated: # sentado, quem balança o olhar é o lobby
+		var t := Time.get_ticks_msec() / 1000.0
+		basis = basis.rotated(Vector3.UP, sin(t * 0.9) * 0.05 * _drunk).rotated(_view.basis.z, sin(t * 0.6) * 0.07 * _drunk)
+	camera.transform = Transform3D(basis, _view.origin + jitter)
+
+func _camera_target(delta: float) -> Transform3D:
+	var eye: Vector3
+	var look: Vector3
+	var all_layers := 0xFFFFF
+	camera.cull_mask = all_layers
+	if preview != "":
+		_fov = 40.0
+		_stick.visible = true
+		_stick.position = Vector3(0, 0.3, 0)
+		var a := Time.get_ticks_msec() / 1000.0 * 0.9
+		_stick.basis = _along(Vector3(cos(a), 0.3, sin(a)))
+		eye = Vector3(0.0, 0.55, 1.35)
+		look = Vector3(0.38, 0.28, 0.0) # olha à direita do taco: ele fica à esquerda e a janela da loja à direita
+		return Transform3D(Basis.looking_at(look - eye, Vector3.UP), eye)
+	if seated:
+		_fov = 70.0
+		return seat
+	if orbit:
+		_orbit_angle += delta * 0.12
+		eye = Vector3(cos(_orbit_angle) * 2.7, 1.1, sin(_orbit_angle) * 2.1)
+		look = Vector3(0, -0.05, 0)
+		_fov = 55.0
+	elif placing or cam_mode != Cam.FIRST:
+		# Luminária e bandeirinhas (camada 2) sumiriam na frente da mesa vista de cima.
+		camera.cull_mask = all_layers & ~(1 << (Bar.CEILING_LAYER - 1))
+		_fov = 44.0
+		if placing or cam_mode == Cam.TOP:
+			eye = Vector3(0, 2.6, 0.01)
+			look = Vector3(0, 0, 0.05)
+		else:
+			eye = Vector3(0, 2.0, 1.55)
+			look = Vector3(0, 0, 0.1)
+	else:
+		var dir := Vector3(_aim_dir.x, 0, _aim_dir.y)
+		var from := Vector3(_aim_from.x, Table.R, _aim_from.y)
+		if _watching:
+			eye = from - dir * 1.05 + Vector3(0, 0.8, 0)
+			look = from + dir * 0.9
+		else:
+			eye = from - dir * 0.7 + Vector3(0, 0.24, 0)
+			look = from + dir * 0.8
+		_fov = 62.0
+	return Transform3D(Basis.looking_at(look - eye, Vector3.UP), eye)
+
+## Bebedeira de 0 a 1 (a carteira calcula). Barato chamar todo quadro.
+func set_drunk(amount: float) -> void:
+	_drunk = amount
+	if _vignette:
+		_vignette.set_shader_parameter("amount", amount)
+	var attr: CameraAttributesPractical = camera.attributes
+	attr.dof_blur_far_enabled = amount > 0.05
+	attr.dof_blur_far_distance = lerpf(6.0, 0.9, amount)
+	attr.dof_blur_far_transition = 1.5
+	attr.dof_blur_amount = 0.04 + 0.1 * amount
+
+func cycle_camera() -> String:
+	cam_mode = (cam_mode + 1) % CAM_NAMES.size()
+	return CAM_NAMES[cam_mode]
+
+func shake(amount: float) -> void:
+	_trauma = minf(1.0, _trauma + amount)
+
+# ---------- Mira e taco ----------
+
+func _line(node: MeshInstance3D, from: Vector2, to: Vector2, color: Color) -> void:
+	var d := to - from
+	node.visible = d.length() > 0.001
+	node.position = Vector3((from.x + to.x) * 0.5, Table.R, (from.y + to.y) * 0.5)
+	node.rotation = Vector3(0, -d.angle(), 0)
+	node.scale = Vector3(maxf(d.length(), 0.001), 1, 1)
+	node.material_override.albedo_color = color
+
+func hide_aim() -> void:
+	for node in _lines:
+		node.visible = false
+	_ghost.visible = false
+	_stick.visible = false
+
+## Taco avança até a bola e some; a câmera sobe para acompanhar.
+## Devolve quanto tempo falta até a bola sair (a espingarda engatilha antes de atirar).
+func strike() -> float:
+	hide_aim()
+	_stick.visible = true
+	_watching = true
+	var dir := Vector3(_aim_dir.x, 0, _aim_dir.y)
+	var tw := create_tween()
+	if _built == "espingarda" and _hammer:
+		const COCK := 0.4
+		if sfx:
+			tw.tween_callback(sfx.play.bind("cock", 0.9))
+		tw.tween_property(_hammer, "rotation:x", -1.0, 0.12) # puxa o cão para trás
+		tw.parallel().tween_property(_stick, "position", _stick.position - dir * 0.03, 0.12)
+		tw.tween_interval(COCK - 0.12)
+		tw.tween_callback(_gunshot)
+		tw.tween_property(_hammer, "rotation:x", 0.0, 0.03)
+		tw.parallel().tween_property(_stick, "position", _stick.position - dir * 0.15, 0.06).set_ease(Tween.EASE_OUT) # coice
+		tw.tween_interval(0.35)
+		tw.tween_callback(func(): _stick.visible = false)
+		return COCK
+	var tip_gap := _stick.position.distance_to(Vector3(_aim_from.x, _stick.position.y, _aim_from.y)) - 0.555
+	tw.tween_property(_stick, "position", _stick.position + dir * tip_gap, 0.06)
+	if _built == "ouro" and fx:
+		tw.tween_callback(func():
+			fx.burst(Vector3(_aim_from.x, Table.R, _aim_from.y), Color("ffd60a"), 28, 1.0, 0.035)
+			sfx.play("magic", 0.45))
+	tw.tween_interval(0.25)
+	tw.tween_callback(func(): _stick.visible = false)
+	return 0.0
+
+## Estampido: som, fogo saindo do cano, clarão e a tela tremendo.
+func _gunshot() -> void:
+	if fx == null:
+		return
+	var muzzle := _stick.global_transform * Vector3(0, 0.58, 0)
+	sfx.play("shot", 1.0)
+	fx.burst(muzzle, Color("ff9f1c"), 36, 1.6, 0.05)
+	fx.burst(muzzle, Color("fff3b0"), 14, 0.7, 0.07)
+	shake(0.55)
+	var flash := OmniLight3D.new()
+	flash.light_color = Color("ffb703")
+	flash.light_energy = 8.0
+	flash.omni_range = 1.6
+	add_child(flash)
+	flash.global_position = muzzle
+	var tw := flash.create_tween()
+	tw.tween_property(flash, "light_energy", 0.0, 0.15)
+	tw.tween_callback(flash.queue_free)
+
+## Projeção estilo mesa de bar profissional: caminho da branca (com tabelas), bola fantasma,
+## rumo da bola atingida (amarelo) e para onde a branca escapa depois do choque (azul).
+## level = qualidade da mira: 0 curta, 1 normal, 2+ mais tabelas (perk Olho de Águia).
+func show_aim(table: Table, dir: Vector2, power: float, level: int, english := Vector2.ZERO) -> void:
+	var from: Vector2 = table.ball(0).pos
+	_aim_from = from
+	_aim_dir = dir
+	_watching = false
+	hide_aim()
+	var plan := table.predict(dir, english, mini(level, 2))
+	var path: PackedVector2Array = plan.path
+	var white := Color.WHITE if mood == 0 else Color("e0aaff")
+	var used := 0
+	for i in path.size() - 1:
+		_line(_lines[used], path[i], path[i + 1], white)
+		used += 1
+	if plan.ghost != null:
+		_ghost.visible = true
+		_ghost.position = Vector3(plan.ghost.x, Table.R, plan.ghost.y)
+		_ghost.material_override.albedo_color = white
+		var reach := 0.3 if level == 0 else 99.0
+		var target: PackedVector2Array = plan.target
+		_line(_lines[used], target[0], target[0] + (target[1] - target[0]).limit_length(reach), Color("ffd54a"))
+		used += 1
+		var after: PackedVector2Array = plan.after
+		if after.size() == 2:
+			_line(_lines[used], after[0], after[0] + (after[1] - after[0]).limit_length(reach * 0.5), Color("8ecae6"))
+	_stick.visible = true
+	var back := 0.6 + power * 0.18
+	var center := from - dir * back
+	_stick.position = Vector3(center.x, Table.R + 0.06, center.y)
+	_stick.basis = _along(Vector3(dir.x, -0.1, dir.y))
+
+## Converte um toque na tela em um ponto sobre a mesa.
+func screen_to_table(screen: Vector2) -> Vector2:
+	var origin := camera.project_ray_origin(screen)
+	var ray := camera.project_ray_normal(screen)
+	if ray.y > -0.001:
+		return Vector2(origin.x, origin.z)
+	var t := (Table.R - origin.y) / ray.y
+	var p := origin + ray * t
+	return Vector2(p.x, p.z)
+
+# ---------- Eventos: som + efeitos ----------
+
+func react(e: Dictionary) -> void:
+	var fancy := mood > 0
+	var p := Vector3(e.pos.x, Table.R, e.pos.y)
+	match e.t:
+		"cue":
+			sfx.play("cue", 0.4 + e.power * 0.6)
+			if fancy and e.power > 0.75:
+				fx.shockwave(p, Color("ffd54a"), 0.3)
+				fx.popup("POW!", p + Vector3(0, 0.12, 0), Color("ffd54a"))
+				shake(0.35)
+		"ball":
+			var k := clampf(e.speed / 3.0, 0.0, 1.0)
+			sfx.play("clack", 0.12 + k * 0.88, 1.0 + k * 0.1)
+			if fancy and e.speed > 1.5:
+				fx.burst(p, Color.WHITE, 10, 0.8, 0.05)
+				shake(0.12)
+		"rail":
+			if e.speed > 0.05:
+				sfx.play("rail", clampf(e.speed / 3.0, 0.05, 0.8))
+		"pot":
+			_drop(e)
+			if fancy:
+				var cue: bool = e.num == 0
+				var color := Color("ff4d4d") if cue else ball_color(e.num)
+				fx.burst(p, color, 30, 1.4, 0.06)
+				fx.popup("BRANCA!" if cue else "+1", p + Vector3(0, 0.1, 0), color)
+				fx.flash(color, 0.12)
+		"blast":
+			sfx.play("boom", 1.0)
+			fx.shockwave(p, Color("ff7b00"), 0.7)
+			fx.burst(p, Color("ff9f1c"), 50, 2.0, 0.07)
+			fx.popup("KABOOM!", p + Vector3(0, 0.15, 0), Color("ff5400"), 1.4)
+			fx.flash(Color("ff9f1c"), 0.35)
+			shake(0.8)
+
+## A bola rola até a boca da caçapa e afunda. Tudo depende da velocidade com que chegou:
+## devagar ela "pinga" lá dentro, rápida ela entra seca e bate no fundo.
+func _drop(e: Dictionary) -> void:
+	var node: MeshInstance3D = _balls[e.num]
+	var speed := maxf(e.speed, 0.25)
+	var start := Vector3(e.pos.x, Table.R, e.pos.y)
+	var heading := Vector3(e.pos.x - e.pocket.x, 0, e.pos.y - e.pocket.y).normalized() * -1.0
+	var lip := Vector3(e.pocket.x, Table.R, e.pocket.y) + heading * minf(speed * 0.006, 0.02)
+	var roll := clampf(start.distance_to(lip) / speed, 0.03, 0.35)
+	var fall := 0.18 + 0.3 / (1.0 + speed * 2.0)
+	node.visible = true
+	node.position = start
+	var tw := create_tween()
+	_falling[e.num] = tw
+	tw.tween_property(node, "position", lip, roll)
+	tw.tween_callback(sfx.play.bind("pocket", clampf(0.35 + speed * 0.25, 0.35, 1.0)))
+	tw.tween_property(node, "position", lip + Vector3(0, -0.14, 0), fall).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(node, "scale", Vector3.ONE * 0.75, fall)
+	tw.tween_callback(func():
+		node.visible = false
+		node.scale = Vector3.ONE
+		_falling.erase(e.num))
+
+## Anúncio grande no meio da mesa (combo, andar limpo, vida perdida).
+func announce(text: String, color: Color) -> void:
+	fx.popup(text, Vector3(0, 0.35, 0), color, 1.3)
+
+func celebrate() -> void:
+	sfx.play("magic", 0.9)
+	fx.confetti(Vector3(0, 0.05, 0))
+	fx.flash(Color("fff3b0"), 0.35)
+	announce("LIMPOU!", Color("ffd60a"))
+
+func curse() -> void:
+	sfx.play("lose", 0.9)
+	fx.flash(Color("d00000"), 0.45)
+	shake(0.5)
+	announce("-1 VIDA", Color("ff4d4d"))

@@ -1,0 +1,39 @@
+# Receita do Snap. Build (precisa do LXD): snapcraft   |   envio: snapcraft upload --release=edge sinuca-do-ze_1.0_amd64.snap
+name: sinuca-do-ze
+title: Sinuca do Zé
+base: core24
+version: '1.0'
+summary: Bar pool with a roguelite mode, bets and multiplayer
+description: |
+  Pull up a chair at Zé's bar: cold beer, plastic tables and a pool table waiting for a challenger.
+
+  - Classic 8-ball against bots, for fun or betting your money
+  - Roguelite mode "The King of the Table": perks, duels and bosses
+  - Aim with ball path projection and cue ball spin
+  - Multiplayer on the same Wi-Fi or with a room code
+  - Cue shop with collectible skins and gamepad support
+grade: stable
+confinement: strict
+license: Proprietary
+contact: https://lostboys-website.vercel.app
+website: https://lostboys-website.vercel.app
+icon: snap/gui/sinuca-do-ze.png
+platforms:
+  amd64:
+
+apps:
+  sinuca-do-ze:
+    command: bin/sinuca-do-ze
+    extensions: [gnome]    # placa de vídeo, Wayland/X11 e integração com o desktop
+    plugs:
+      - network            # entrar em salas
+      - network-bind       # criar salas
+      - audio-playback
+      - joystick           # controle de PS4 e outros
+
+parts:
+  game:
+    plugin: dump
+    source: build/lojas    # build "Linux (lojas)": sem as músicas da radiola
+    organize:
+      SinucaDoZe.x86_64: bin/sinuca-do-ze

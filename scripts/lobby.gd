@@ -1,0 +1,342 @@
+@tool
+extends Node3D
+## Menu em 1ª pessoa: o jogador sentado na mesa de plástico do bar.
+## Arrastar olha em volta; tocar (ou E) interage com o que está na mira:
+## garrafa = beber (ou pedir uma pro Zé), radiola = controles da música, mesa de sinuca = menu de modos.
+
+signal picked(id: String) ## "mesa", "radiola" ou "ze": o main abre a janela certa.
+
+const View := preload("res://scripts/view.gd")
+const Toon := preload("res://scripts/toon.gd")
+const Economy := preload("res://scripts/economy.gd")
+const SIPS := 3
+const TARGETS := {
+	"mesa": {"prompt": "Jogar sinuca", "radius": 1.3},
+	"radiola": {"prompt": "Mexer na radiola", "radius": 0.7},
+	"garrafa": {"prompt": "Tomar uma", "radius": 0.13},
+}
+
+var view: View
+var wallet: Economy ## economy.gd: cervejas compradas e o quanto o jogador já bebeu.
+var music: AudioStreamPlayer3D ## O player da cena (com a playlist); pode faltar.
+## Ligado = sentado olhando o bar. No PC o mouse fica capturado (some e vira olhar);
+## desligado (janela aberta, partida) ele volta para clicar nos botões.
+var active := false:
+	set(value):
+		active = value
+		_capture(value)
+
+## Posições lidas dos marcadores da cena do bar (%Assento, %LugarDaGarrafa, %MiraRadiola).
+var _eye: Vector3
+var _bottle_home: Vector3
+var _radiola: Vector3
+var _tracks: Array[AudioStream] = []
+var _track := 0
+var _music_off := false
+var volume := 0.8 ## 0 a 1; vai no bus "Musica" (a distância da radiola é o nó 3D que calcula).
+var _yaw := -0.45
+var _pitch := -0.2
+var _time := 0.0
+var _sips := 0 ## Goles que restam na garrafa aberta (começa sem nenhuma).
+var _busy := false
+var _bottle: Node3D
+var _aimed := ""
+var _press_pos := Vector2.ZERO
+var _dragged := false
+var _hud: Control
+var _cross: Label
+var _prompt: Label
+
+func _ready() -> void:
+	_eye = view.bar.spot("Assento")
+	_bottle_home = view.bar.spot("LugarDaGarrafa")
+	_radiola = view.bar.spot("MiraRadiola")
+	_build_bottle()
+	if Engine.is_editor_hint():
+		return
+	_build_hud()
+	_load_tracks()
+	if not _tracks.is_empty():
+		music.finished.connect(music_next)
+		_apply_volume()
+		_play_track()
+
+# ---------- Olhar e mira ----------
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint() or view == null:
+		return
+	_time += delta
+	if active and not _busy: # controle: os dois analógicos olham em volta
+		var look := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down") \
+			+ Input.get_vector("fine_left", "fine_right", "fine_up", "fine_down")
+		_turn(look.limit_length(1.0) * delta * 2.2)
+	# Depois de uns goles o olhar balança sozinho (uma cerveja já se sente; seis é o máximo do balanço).
+	var drunk := minf(wallet.drunk / 3.0, 2.0)
+	var yaw := _yaw + sin(_time * 1.1) * 0.07 * drunk
+	var pitch := _pitch + sin(_time * 0.8) * 0.05 * drunk
+	var forward := Vector3(cos(pitch) * cos(yaw), sin(pitch), cos(pitch) * sin(yaw))
+	var basis := Basis.looking_at(forward, Vector3.UP).rotated(forward, sin(_time * 0.7) * 0.06 * drunk)
+	view.seat = Transform3D(basis, _eye)
+	_aimed = _target_on(forward) if active and not _busy else ""
+	_hud.visible = active
+	_bottle.visible = _busy or _sips > 0 or wallet.beers > 0
+	_prompt.text = _prompt_for(_aimed)
+	_cross.modulate = Color("ffd60a") if _aimed != "" else Color(1, 1, 1, 0.7)
+
+## Alvo mais perto do centro da mira: distância do alvo até a linha do olhar, dividida pelo tamanho dele.
+func _target_on(forward: Vector3) -> String:
+	var best := ""
+	var best_miss := 1.0
+	for id in TARGETS:
+		if id == "radiola" and _tracks.is_empty():
+			continue
+		var rel := _target_pos(id) - _eye
+		var along := rel.dot(forward)
+		if along <= 0.0:
+			continue
+		var miss: float = (rel - forward * along).length() / TARGETS[id].radius
+		if miss < best_miss:
+			best_miss = miss
+			best = id
+	return best
+
+func _target_pos(id: String) -> Vector3:
+	match id:
+		"garrafa":
+			return _bottle.global_position + Vector3(0, 0.15, 0)
+		"radiola":
+			return _radiola
+	return Vector3.ZERO
+
+## Celular não tem mouse: lá o olhar é por arrastar o dedo.
+func uses_mouse_look() -> bool:
+	return not DisplayServer.is_touchscreen_available()
+
+func _capture(on: bool) -> void:
+	if Engine.is_editor_hint() or not uses_mouse_look():
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint() or not active or _busy:
+		return
+	if uses_mouse_look():
+		_mouse_look(event)
+	else:
+		_touch_look(event)
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E) \
+			or event.is_action_pressed("pad_confirm"):
+		interact()
+
+## PC: mexer o mouse olha, clicar interage, Esc solta o mouse e um clique prende de novo.
+func _mouse_look(event: InputEvent) -> void:
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if event is InputEventMouseMotion and captured:
+		_turn(event.relative * 0.003)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if captured:
+			interact()
+		else:
+			_capture(true)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		_capture(false)
+
+func _turn(amount: Vector2) -> void:
+	_yaw = clampf(_yaw + amount.x, -2.2, 1.4)
+	_pitch = clampf(_pitch - amount.y, -1.1, 0.7)
+
+## Celular: arrastar olha; um toque sem arrastar interage.
+func _touch_look(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_press_pos = event.position
+			_dragged = false
+		elif not _dragged:
+			interact()
+	elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		# Só vira "arrastar" depois de andar uns pixels; senão um toque tremido não interagiria.
+		if event.position.distance_to(_press_pos) > 12.0:
+			_dragged = true
+		if _dragged:
+			_turn(event.relative * 0.005)
+
+func _prompt_for(id: String) -> String:
+	if id != "garrafa":
+		return TARGETS[id].prompt if id != "" else ""
+	if _sips > 0:
+		return "Tomar uma"
+	if wallet.beers > 0:
+		return "Abrir uma gelada (%d na mesa)" % wallet.beers
+	return "Pedir uma pro Zé (R$ %d)" % Economy.BEER
+
+func interact() -> void:
+	match _aimed:
+		"":
+			return
+		"garrafa":
+			if _sips > 0:
+				_drink()
+			elif wallet.beers > 0:
+				wallet.beers -= 1
+				wallet.save()
+				_sips = SIPS
+				view.sfx.play("clink", 0.7)
+				_drink()
+			else:
+				picked.emit("ze")
+		_:
+			picked.emit(_aimed)
+
+## O Zé trouxe a cerveja (o main já cobrou).
+func served() -> void:
+	view.sfx.play("clink", 0.8)
+	view.fx.popup("SAIU UMA GELADA!", _bottle_home + Vector3(0, 0.45, 0), Color("ffd60a"), 0.8)
+
+# ---------- Garrafa ----------
+
+func _build_bottle() -> void:
+	_bottle = Node3D.new()
+	_bottle.position = _bottle_home
+	add_child(_bottle)
+	var glass := Color("7f4f24")
+	Toon.cyl(_bottle, 0.036, 0.036, 0.21, Vector3(0, 0.105, 0), glass, 0.003, 0.15)
+	Toon.cyl(_bottle, 0.013, 0.033, 0.11, Vector3(0, 0.265, 0), glass, 0.003, 0.15)
+	Toon.cyl(_bottle, 0.0375, 0.0375, 0.08, Vector3(0, 0.11, 0), Color("ffd60a"), 0.0) # rótulo
+	Toon.cyl(_bottle, 0.015, 0.015, 0.012, Vector3(0, 0.326, 0), Color("c1121f"), 0.002, 0.3) # tampinha
+
+## Leva a garrafa até a boca (inclinada para o rosto), dá os goles e devolve à mesa.
+func _drink() -> void:
+	_busy = true
+	var home := _bottle.global_transform
+	var cam := view.seat
+	# Girar a base da câmera em volta do próprio "direita" aponta o gargalo para o rosto.
+	var tilted := cam.basis.rotated(cam.basis.x, 1.35)
+	var mouth := Transform3D(tilted, cam * Vector3(0.02, -0.14, -0.42))
+	var tw := create_tween()
+	tw.tween_property(_bottle, "global_transform", mouth, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for i in 3:
+		tw.tween_callback(view.sfx.play.bind("gulp", 0.8))
+		tw.tween_interval(0.22)
+	tw.tween_property(_bottle, "global_transform", home, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(_after_sip)
+
+func _after_sip() -> void:
+	_busy = false
+	_sips -= 1
+	wallet.sip()
+	var text := "AHHH!" if _sips > 0 else "Acabou..."
+	view.fx.popup(text, _bottle_home + Vector3(0, 0.45, 0), Color("ffd60a") if _sips > 0 else Color("adb5bd"), 0.8)
+
+# ---------- Radiola (músicas da playlist do nó de áudio) ----------
+
+## A playlist não tem "pular faixa", então lemos as faixas dela e tocamos uma de cada vez.
+const PLAYLIST := "res://musicas/radiola.tres" ## Fica fora da cena: a versão das lojas sai sem a pasta musicas/.
+
+func _load_tracks() -> void:
+	if music == null:
+		return
+	if music.stream == null and ResourceLoader.exists(PLAYLIST):
+		music.stream = load(PLAYLIST)
+	if music.stream == null:
+		return # sem disco: a radiola vira só decoração
+	if music.stream is AudioStreamPlaylist:
+		var playlist: AudioStreamPlaylist = music.stream
+		for i in playlist.stream_count:
+			var s := playlist.get_list_stream(i)
+			if s:
+				_tracks.append(s)
+	else:
+		_tracks.append(music.stream)
+
+func has_music() -> bool:
+	return not _tracks.is_empty()
+
+func _play_track() -> void:
+	music.stream = _tracks[_track]
+	music.stream_paused = false
+	music.play()
+	_sync_radiola()
+
+func music_next() -> void:
+	if _tracks.is_empty():
+		return
+	_track = (_track + 1) % _tracks.size()
+	_music_off = false
+	_play_track()
+
+func music_pause() -> void:
+	if _tracks.is_empty() or _music_off:
+		return
+	music.stream_paused = not music.stream_paused
+	_sync_radiola()
+
+func music_power() -> void:
+	if _tracks.is_empty():
+		return
+	_music_off = not _music_off
+	if _music_off:
+		music.stop()
+		_sync_radiola()
+	else:
+		_play_track()
+
+func music_volume(step: float) -> void:
+	volume = clampf(snappedf(volume + step, 0.1), 0.0, 1.0)
+	_apply_volume()
+
+## Mexe no bus da música; se a cena não tiver bus próprio, mexe só no nó (nunca no Master, que tem os sons da sinuca).
+func _apply_volume() -> void:
+	var db := linear_to_db(maxf(volume, 0.0001))
+	var bus := AudioServer.get_bus_index(music.bus)
+	if bus > 0:
+		AudioServer.set_bus_volume_db(bus, db)
+	else:
+		music.volume_db = db
+
+func is_paused() -> bool:
+	return music != null and music.stream_paused
+
+func is_off() -> bool:
+	return _music_off
+
+func music_status() -> String:
+	if _tracks.is_empty():
+		return "Sem disco na radiola"
+	var song := _tracks[_track].resource_path.get_file().get_basename()
+	if _music_off:
+		return "Desligada"
+	return ("Pausada: " if music.stream_paused else "Tocando: ") + song
+
+func _sync_radiola() -> void:
+	view.bar.music_on = not _music_off and not music.stream_paused
+
+# ---------- Mira na tela ----------
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_hud = Control.new()
+	_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_hud)
+	_cross = _hud_label("+", 44, 0.0)
+	_prompt = _hud_label("", 30, 48.0)
+
+func _hud_label(text: String, size: int, below: float) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	label.offset_top += below
+	label.offset_bottom += below
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", Color("fff3c4"))
+	label.add_theme_color_override("font_outline_color", Toon.INK)
+	label.add_theme_constant_override("outline_size", 10)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(label)
+	return label

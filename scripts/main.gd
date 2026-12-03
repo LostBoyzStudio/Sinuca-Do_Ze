@@ -1,0 +1,948 @@
+@tool
+extends Node3D
+## Orquestra o jogo: menus, turnos e a ligação entre física, regras, bot, roguelite, rede e 3D.
+
+const Table := preload("res://scripts/physics.gd")
+const Rules := preload("res://scripts/rules.gd")
+const Bot := preload("res://scripts/bot.gd")
+const Run := preload("res://scripts/run.gd")
+const View := preload("res://scripts/view.gd")
+const Lobby := preload("res://scripts/lobby.gd")
+const Hud := preload("res://scripts/hud.gd")
+const Net := preload("res://scripts/net.gd")
+const Economy := preload("res://scripts/economy.gd")
+const Pad := preload("res://scripts/pad.gd")
+const Skins := preload("res://scripts/skins.gd")
+const BOT_NAMES := ["fácil", "médio", "difícil"]
+const CLASSIC_RACK := [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15]
+
+enum State { MENU, AIM, PLACE, ROLLING, BOT, WAIT, FIRING } ## FIRING: engatilhando (a bola ainda não saiu).
+## CLASSIC = contra bot; RUN = roguelite (desafios e duelos); NET = contra amigo pela rede.
+enum Mode { CLASSIC, RUN, NET }
+
+var table := Table.new()
+var rules: Rules ## Só existe quando há adversário (clássico, duelo do roguelite, rede).
+var run := Run.new()
+var wallet := Economy.new()
+var bet := 0 ## Dinheiro em jogo na partida atual (0 = modo livre).
+var _bet_choice := 10
+var _wobble := 0.0
+var pad: Pad
+var _pad_peak := 0.0 ## Força máxima do R2 nesta puxada (soltar taca com ela).
+var _pad_cancel := false ## O apertado no meio da puxada: espera soltar o gatilho sem tacar.
+var _last_power := 0.55 ## X sem puxar o R2 repete a força da última tacada.
+var rival_skin := "classico" ## Taco do adversário (bot ou amigo): sorteado a cada partida, nunca igual ao seu.
+var view: View
+var lobby: Lobby
+var hud: Hud
+var net: Net
+var state := State.MENU
+var mode := Mode.CLASSIC
+var me := 0 ## Meu número nas regras: o convidado da rede é o jogador 1.
+var level := 1
+var aim := Vector2.RIGHT
+var power := 0.0 ## Força enquanto o taco está sendo puxado (0 = solto).
+var english := Vector2.ZERO ## Efeito escolhido na bolinha branca.
+var targets: Array = []
+var match_id := 0
+var paused := false
+var _room_open := false
+var _browsing := false
+var _internet_line := ""
+var _aim_sent := 0
+
+func _ready() -> void:
+	view = View.new()
+	add_child(view)
+	view.use_skin(wallet.skin)
+	lobby = Lobby.new()
+	lobby.view = view
+	lobby.music = get_node_or_null("AudioStreamPlayer3D")
+	lobby.volume = float(run.meta.music)
+	lobby.wallet = wallet
+	add_child(lobby)
+	lobby.picked.connect(_on_lobby_pick)
+	if Engine.is_editor_hint():
+		# No editor só montamos o visual (bar, mesa e bolas); jogo, HUD e entrada ficam para o F5.
+		set_physics_process(false)
+		set_process(false)
+		set_process_unhandled_input(false)
+		table.rack(range(1, 16))
+		view.build_balls(table)
+		return
+	get_tree().quit_on_go_back = false # o "voltar" do Android pausa em vez de fechar o jogo
+	pad = Pad.new()
+	add_child(pad)
+	pad.device_changed.connect(func(using: bool):
+		hud.pad_mode = using
+		if using and hud.is_open():
+			hud.focus_first())
+	net = Net.new()
+	add_child(net)
+	net.rooms_changed.connect(func(): if _browsing: show_lan_rooms())
+	net.internet_ready.connect(_on_internet_ready)
+	# DEFERRED: estes avisos chegam no meio do processamento da rede; fechar a conexão ali mesmo
+	# destruiria o objeto que ainda está avisando (o jogo caía quando o amigo saía da sala).
+	var later := CONNECT_DEFERRED
+	multiplayer.peer_connected.connect(_on_peer_joined, later)
+	multiplayer.peer_disconnected.connect(func(_id): _net_lost(), later)
+	multiplayer.server_disconnected.connect(_net_lost, later)
+	multiplayer.connected_to_server.connect(func(): _menu("Conectado! Montando a mesa...", [["Sair", show_multiplayer]]), later)
+	multiplayer.connection_failed.connect(func(): _menu(
+		"Não achei a sala.\nConfira o código e se seu amigo está esperando.", [["Voltar", show_multiplayer]]), later)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = Hud.new()
+	layer.add_child(hud)
+	hud.cam_button.text = View.CAM_NAMES[view.cam_mode]
+	hud.shot.connect(_shoot)
+	hud.power_changed.connect(func(p):
+		power = p
+		_refresh_aim())
+	hud.spin_changed.connect(func(s):
+		english = s
+		_refresh_aim())
+	hud.fine.connect(_nudge)
+	hud.pause_pressed.connect(show_pause)
+	hud.camera_pressed.connect(func(): hud.cam_button.text = view.cycle_camera())
+	_apply_volumes()
+	table.rack(range(1, 16))
+	view.build_balls(table)
+	show_title()
+
+# ---------- Menus ----------
+
+## Prepara a tela para um menu: câmera passeando, controles de partida escondidos.
+func _menu_mode() -> void:
+	state = State.MENU
+	paused = false
+	view.hide_aim()
+	view.orbit = true
+	view.placing = false
+	lobby.active = false
+	hud.show_match(false)
+	hud.info.text = ""
+
+func _menu(title: String, options: Array) -> void:
+	_menu_mode()
+	hud.dialog(title, options)
+
+func show_title() -> void:
+	_leave_online()
+	view.seated = false
+	view.set_mood(0)
+	_menu("SINUCA DO ZÉ\nSinuca de buteco", [
+		["Jogar", show_menu],
+		["Multijogador", show_multiplayer],
+		["Opções", show_options.bind(show_title)],
+		["Sair", get_tree().quit],
+	])
+	hud.info.text = _pocket_text()
+
+## Sentado no bar; a mira escolhe o que fazer (mesa = modos, radiola = música, garrafa = beber).
+func show_menu() -> void:
+	_leave_online()
+	view.preview_skin("")
+	_menu_mode()
+	hud.close()
+	view.orbit = false
+	view.seated = true
+	view.set_mood(0)
+	lobby.active = true
+	hud.info.text = _pocket_text()
+
+func _on_lobby_pick(id: String) -> void:
+	match id:
+		"mesa":
+			show_modes()
+		"radiola":
+			show_radiola()
+		"ze":
+			show_ze()
+
+## Balcão do Zé: cerveja a R$ 10, sem fiado.
+func show_ze() -> void:
+	if wallet.money < Economy.BEER:
+		_menu("ZÉ: Tá liso, parceiro.\nA gelada é R$ %d e aqui não tem fiado." % Economy.BEER, [["Voltar pra mesa", show_menu]])
+		return
+	_menu("ZÉ: Vai uma gelada?\nR$ %d  •  Você tem R$ %d" % [Economy.BEER, wallet.money], [
+		["Desce uma! (R$ %d)" % Economy.BEER, func():
+			wallet.buy_beer()
+			show_menu()
+			lobby.served()],
+		["Agora não", show_menu],
+	])
+
+func show_modes() -> void:
+	_menu("BORA UMA SINUCA?", [
+		["Clássico contra o bot", show_bots],
+		["Roguelite: O Rei da Mesa", start_run],
+		["Multijogador", show_multiplayer],
+		["Oficina (melhorias permanentes)", show_shop],
+		["Loja de tacos (skins)", show_skins],
+		["Menu principal", show_title],
+		["Voltar pra mesa do bar", show_menu],
+	])
+
+func _pocket_text() -> String:
+	return "R$ %d  |  Cervejas: %d  |  Giz: %d" % [wallet.money, wallet.beers, int(run.meta.chalk)]
+
+func show_bots() -> void:
+	_menu("CLÁSSICO - BOLA 8\nVocê tem R$ %d" % wallet.money, [
+		["Valendo dinheiro (ficha R$ %d)" % Economy.FEE, show_bet],
+		["Modo livre (de graça)", show_free],
+		["Voltar", show_modes],
+	])
+
+func show_free() -> void:
+	_menu("MODO LIVRE\nSem aposta, só pela honra", [
+		["Bot fácil", start_classic.bind(0)],
+		["Bot médio", start_classic.bind(1)],
+		["Bot difícil", start_classic.bind(2)],
+		["Voltar", show_bots],
+	])
+
+## Mesa de apostas: valor no meio, -5/+5 dos lados, e o bot que banca mais quanto mais difícil.
+func show_bet() -> void:
+	if not wallet.can_bet():
+		_menu("TÁ LISO!\nVocê tem R$ %d e precisa de R$ %d (ficha + aposta mínima).\nJoga no modo livre e volta depois." % [
+			wallet.money, Economy.FEE + Economy.STEP], [["Modo livre", show_free], ["Voltar", show_bots]])
+		return
+	_bet_choice = wallet.clamp_bet(_bet_choice)
+	var change := func(amount: int):
+		_bet_choice = wallet.clamp_bet(_bet_choice + amount)
+		show_bet()
+	var pick_level := func(step: int):
+		level = wrapi(level + step, 0, 3)
+		show_bet()
+	_menu("APOSTA\nVocê tem R$ %d  •  Ficha R$ %d\nContra: bot %s (banca %.1fx)\n\nSUA APOSTA: R$ %d\nSe ganhar, leva R$ %d" % [
+		wallet.money, Economy.FEE, BOT_NAMES[level], Economy.COVER[level], _bet_choice,
+		wallet.prize(_bet_choice, level)], [
+		[["- 5", change.bind(-Economy.STEP)], ["+ 5", change.bind(Economy.STEP)]],
+		[["< Bot", pick_level.bind(-1)], ["Bot >", pick_level.bind(1)]],
+		["10%% do que você tem (R$ %d)" % wallet.ten_percent(), func():
+			_bet_choice = wallet.ten_percent()
+			show_bet()],
+		["VALENDO! Pagar R$ %d" % (Economy.FEE + _bet_choice), func(): start_classic(level, _bet_choice)],
+		["Voltar", show_bots],
+	])
+
+func show_radiola() -> void:
+	if not lobby.has_music():
+		_menu("RADIOLA\nSem disco na radiola", [["Voltar", show_menu]])
+		return
+	var redo := func(action: Callable):
+		action.call()
+		run.meta.music = lobby.volume
+		run.save()
+		show_radiola()
+	_menu("RADIOLA\n%s\nVolume: %d%%" % [lobby.music_status(), roundi(lobby.volume * 100)], [
+		["Próxima música", redo.bind(lobby.music_next)],
+		["Volume +", redo.bind(lobby.music_volume.bind(0.1))],
+		["Volume -", redo.bind(lobby.music_volume.bind(-0.1))],
+		["Continuar" if lobby.is_paused() else "Pausar", redo.bind(lobby.music_pause)],
+		["Ligar" if lobby.is_off() else "Desligar", redo.bind(lobby.music_power)],
+		["Voltar", show_menu],
+	])
+
+## Só troca a janela (não mexe no estado), então serve tanto no menu quanto na pausa.
+func show_options(back: Callable) -> void:
+	var step := func(key: String, amount: float):
+		run.meta[key] = clampf(snappedf(float(run.meta[key]) + amount, 0.1), 0.0, 1.0)
+		run.save()
+		_apply_volumes()
+		show_options(back)
+	hud.dialog("OPÇÕES\nMúsica: %d%%   •   Efeitos: %d%%" % [roundi(float(run.meta.music) * 100), roundi(float(run.meta.sfx) * 100)], [
+		["Música +", step.bind("music", 0.1)],
+		["Música -", step.bind("music", -0.1)],
+		["Efeitos +", step.bind("sfx", 0.1)],
+		["Efeitos -", step.bind("sfx", -0.1)],
+		["Voltar", back],
+	])
+
+func _apply_volumes() -> void:
+	lobby.volume = float(run.meta.music)
+	lobby.music_volume(0.0)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Efeitos"), linear_to_db(maxf(float(run.meta.sfx), 0.0001)))
+
+## Loja de tacos: lista à direita e o taco escolhido girando na vitrine à esquerda.
+func show_skins() -> void:
+	_menu_mode()
+	view.preview_skin(wallet.skin)
+	var options: Array = []
+	for id in Skins.LIST:
+		var s: Dictionary = Skins.LIST[id]
+		var status := "EM USO" if wallet.skin == id else ("TEM" if wallet.owns(id) else "R$ %d" % s.price)
+		var row: Array = ["%s  •  %s  •  %s" % [s.name, Skins.RARITY[s.rarity].name, status], _skin_detail.bind(id)]
+		if s.rarity != "comum":
+			row.append(Skins.RARITY[s.rarity].color) # mítica roxa, lendária dourada
+		options.append(row)
+	options.append(["Voltar", func():
+		view.preview_skin("")
+		show_modes()])
+	hud.dialog("LOJA DE TACOS\nVocê tem R$ %d" % wallet.money, options, true)
+
+func _skin_detail(id: String, note := "") -> void:
+	var s: Dictionary = Skins.LIST[id]
+	view.preview_skin(id)
+	var actions: Array = []
+	if wallet.skin == id:
+		actions.append(["Em uso ✓", show_skins])
+	elif wallet.owns(id):
+		actions.append(["Usar este taco", func():
+			wallet.equip(id)
+			view.use_skin(id)
+			show_skins()])
+	else:
+		actions.append(["Comprar por R$ %d" % s.price, func():
+			if wallet.buy_skin(id, s.price):
+				view.use_skin(id)
+				view.sfx.play("clink", 0.8)
+				_skin_detail(id, "Comprado! Já está em uso.")
+			else:
+				_skin_detail(id, "Falta R$ %d. Ganhe umas apostas e volte." % (s.price - wallet.money))])
+	actions.append(["Voltar", show_skins])
+	var rarity: Dictionary = Skins.RARITY[s.rarity]
+	hud.dialog("%s\n[%s]\n%s%s\n\nVocê tem R$ %d" % [s.name, rarity.name.to_upper(), s.desc,
+		"\n" + note if note != "" else "", wallet.money], actions, true)
+
+func show_shop() -> void:
+	var options: Array = []
+	for id in Run.UPGRADES:
+		var u: Dictionary = Run.UPGRADES[id]
+		var text := "%s (%d/%d) - %d giz: %s" % [u.name, run.up(id), u.max, u.cost, u.desc]
+		options.append([text, func():
+			run.buy(id)
+			show_shop()])
+	options.append(["Voltar", show_modes])
+	_menu("OFICINA - você tem %d giz" % int(run.meta.chalk), options)
+
+## Pausa: no jogo contra o bot o tempo para; na rede a partida segue (o amigo não fica esperando).
+func show_pause() -> void:
+	if state == State.MENU:
+		return
+	paused = mode != Mode.NET
+	hud.show_aim_controls(false)
+	hud.dialog("PAUSA", [
+		["Continuar", _resume],
+		["Câmera: " + View.CAM_NAMES[view.cam_mode], func():
+			hud.cam_button.text = view.cycle_camera()
+			show_pause()],
+		["Opções", show_options.bind(show_pause)],
+		["Desistir e voltar pro bar", func():
+			view.sfx.play("cue_down", 0.8)
+			show_menu()],
+	])
+
+func _toggle_pause() -> void:
+	if hud.is_open():
+		_resume()
+	else:
+		show_pause()
+
+func _resume() -> void:
+	paused = false
+	hud.close()
+	hud.show_aim_controls(state == State.AIM or state == State.PLACE)
+
+# ---------- Partidas ----------
+
+## stake > 0 = partida valendo: ficha e aposta saem da carteira na hora.
+func start_classic(bot_level: int, stake := 0) -> void:
+	mode = Mode.CLASSIC
+	me = 0
+	level = bot_level
+	bet = stake
+	if stake > 0:
+		wallet.pay_in(stake)
+	rules = Rules.new()
+	table = Table.new()
+	table.rack(CLASSIC_RACK)
+	view.set_mood(0)
+	_begin_table()
+	_next_turn()
+
+func start_run() -> void:
+	mode = Mode.RUN
+	me = 0
+	run.start()
+	_start_floor()
+
+## Andar ímpar: limpar a mesa com tacadas contadas. Andar par: duelo de Bola 8 contra um bot.
+func _start_floor() -> void:
+	table = Table.new()
+	run.setup_floor(table)
+	rules = Rules.new() if run.is_duel() else null
+	level = run.bot_level()
+	view.set_mood(2 if run.boss() != "" else 1)
+	_begin_table()
+	var intro := ""
+	if run.is_duel():
+		intro = "DUELO contra %s\nEncaçape suas bolas e a 8 antes dele" % run.duelist()
+	if run.boss() != "":
+		intro = "CHEFE\n%s\n%s" % [run.boss(), intro]
+	if intro != "":
+		_menu(intro, [["Encarar", _next_turn]])
+	else:
+		_next_turn()
+
+func _begin_table() -> void:
+	view.preview_skin("")
+	var others: Array = Skins.LIST.keys().filter(func(id): return id != wallet.skin)
+	rival_skin = others.pick_random()
+	match_id += 1
+	paused = false
+	view.seated = false
+	lobby.active = false
+	hud.close()
+	view.build_balls(table)
+	view.sfx.play("rack", 0.8)
+
+func _next_turn() -> void:
+	hud.close()
+	hud.show_match(true)
+	view.orbit = false
+	english = Vector2.ZERO
+	hud.spin_pad.reset()
+	power = 0.0
+	if mode == Mode.NET and multiplayer.is_server():
+		_net_turn.rpc(table.state(), rules.to_array())
+	view.wear(rival_skin if rules and rules.turn != me else wallet.skin)
+	_update_info()
+	if rules and rules.turn != me:
+		hud.show_aim_controls(false)
+		if mode == Mode.NET:
+			state = State.WAIT
+			view.hide_aim()
+		else:
+			_bot_turn()
+		return
+	state = State.PLACE if rules and rules.ball_in_hand else State.AIM
+	if state == State.PLACE:
+		hud.info.text += "\nBola na mão: toque na mesa para posicionar a branca"
+	view.placing = state == State.PLACE
+	hud.show_aim_controls(true)
+	if randf() < 0.35:
+		view.sfx.play("chalk", 0.5) # de vez em quando o jogador passa giz antes de mirar
+	var cue: Dictionary = table.ball(0)
+	for b in table.balls:
+		if b.alive and b.num != 0:
+			aim = (b.pos - cue.pos).normalized()
+			break
+	_refresh_aim()
+
+func _opponent() -> String:
+	match mode:
+		Mode.NET:
+			return "Amigo"
+		Mode.RUN:
+			return run.duelist()
+	return "Bot"
+
+func _update_info() -> void:
+	var lines: Array = []
+	if mode == Mode.RUN:
+		var names: Array = []
+		for id in run.perks:
+			names.append("%s x%d" % [Run.PERKS[id].name, run.perk(id)])
+		var shots := "" if run.is_duel() else "  |  Tacadas %d" % run.shots
+		lines.append("Andar %d/%d%s  |  Vidas %d" % [run.floor_num, Run.FLOORS, shots, run.lives])
+		if not names.is_empty():
+			lines.append(", ".join(names))
+	if rules:
+		var kinds := ["mesa aberta", "lisas", "listradas"]
+		var whose := "Sua vez" if rules.turn == me else "Vez de " + _opponent()
+		lines.append("%s%s  |  Você: %s  |  %s: %s" % ["FALTA! " if rules.foul else "", whose,
+			kinds[rules.group[me]], _opponent(), kinds[rules.group[1 - me]]])
+	hud.info.text = "\n".join(lines)
+
+## Espera sem travar; devolve false se a partida acabou (ou o jogador saiu) nesse meio-tempo.
+func _wait(seconds: float) -> bool:
+	var current := match_id
+	await get_tree().create_timer(seconds).timeout
+	while paused and current == match_id:
+		await get_tree().process_frame
+	return current == match_id
+
+func _bot_turn() -> void:
+	state = State.BOT
+	view.hide_aim()
+	if not await _wait(0.8):
+		return
+	var choices := rules.legal_targets(table.balls, rules.turn)
+	if rules.ball_in_hand:
+		_bot_place(choices)
+		view.sync(table, 0.0)
+	var shot := Bot.choose(table, choices, level)
+	view.show_aim(table, shot.dir, shot.power, 0)
+	if not await _wait(0.9):
+		return
+	_fire(shot.dir, shot.power, Vector2.ZERO)
+
+## Coloca a branca alinhada atrás de uma bola alvo, na direção de uma caçapa.
+func _bot_place(choices: Array) -> void:
+	var obj: Dictionary = table.ball(choices.pick_random())
+	var best: Vector2 = table.pockets()[0]
+	for p in table.pockets():
+		if p.distance_to(obj.pos) < best.distance_to(obj.pos):
+			best = p
+	table.respot_cue(obj.pos - (best - obj.pos).normalized() * 0.25)
+
+## Tacada do jogador local. Bêbado, a mão treme: a mira balança e ainda sai um errinho aleatório.
+func _shoot(strength: float) -> void:
+	if not paused and (state == State.AIM or state == State.PLACE):
+		var shaky := _aim_now().rotated(randfn(0.0, 0.07 * wallet.impairment()))
+		_last_power = strength
+		wallet.sober(0.25)
+		_fire(shaky, strength, english)
+
+## Mira com o balanço da bebedeira (é ela que aparece na tela e que vale na tacada).
+func _aim_now() -> Vector2:
+	var k := wallet.impairment()
+	return aim.rotated((sin(_wobble * 1.3) * 0.08 + sin(_wobble * 3.1) * 0.02) * k)
+
+func _process(delta: float) -> void:
+	wallet.drunk = maxf(0.0, wallet.drunk - delta / 120.0) # o tempo cura devagar (salva na próxima tacada)
+	view.set_drunk(wallet.impairment())
+	hud.hint.text = _hint_text()
+	if paused or hud.is_open() or (state != State.AIM and state != State.PLACE):
+		return
+	if wallet.impairment() > 0.0:
+		_wobble += delta
+		_refresh_aim()
+	_pad_aim(delta)
+
+## Dica de botões no rodapé, de acordo com o que está na tela e com o aparelho em uso.
+func _hint_text() -> String:
+	if hud.is_open():
+		return "D-pad: escolher  •  X: confirmar  •  O: voltar" if pad.using else ""
+	if state == State.MENU and view.seated:
+		if pad.using:
+			return "Analógicos: olhar  •  X: interagir com o que está na mira"
+		if lobby.uses_mouse_look():
+			return "Mexa o mouse para olhar  •  clique (ou E) no que está na mira  •  Esc solta o mouse"
+		return "Arraste para olhar  •  toque no que está na mira"
+	if not pad.using:
+		return ""
+	if hud.spin_pad.big:
+		return "Analógico: onde o taco bate  •  X ou □: pronto"
+	if state == State.PLACE:
+		return "Analógico: mover a branca  •  X: colocar"
+	if state == State.AIM:
+		return "L: mirar  •  R: mira fina  •  R2: puxe e solte  •  X: tacar  •  □ efeito  •  △ câmera  •  Options: pausa"
+	return "Options: pausa  •  △ câmera"
+
+## Controle na mesa: analógicos giram a mira (ou movem a branca / o efeito) e o R2 é o taco.
+func _pad_aim(delta: float) -> void:
+	var left := pad.stick()
+	if hud.spin_pad.big:
+		hud.spin_pad.move_by(left * delta * 1.6)
+		return
+	if state == State.PLACE:
+		if left != Vector2.ZERO:
+			var cue: Dictionary = table.ball(0)
+			# No ponto de vista da câmera de cima a tela é espelhada (direita = -x, cima = +z).
+			cue.pos = (cue.pos + Vector2(-left.x, -left.y) * delta * 0.9).clamp(
+				Vector2(-Table.HALF_W, -Table.HALF_H) + Vector2.ONE * Table.R,
+				Vector2(Table.HALF_W, Table.HALF_H) - Vector2.ONE * Table.R)
+			view.sync(table, 0.0)
+			_refresh_aim()
+		return
+	var turn := left.x * 1.6 + pad.fine().x * 0.12
+	if turn != 0.0:
+		_nudge(turn * delta)
+	var pull := pad.trigger()
+	if _pad_cancel:
+		_pad_cancel = pull > 0.02
+		return
+	if pull > 0.02:
+		_pad_peak = maxf(_pad_peak, pull)
+		power = pull
+		hud.power_bar.display(pull)
+		_refresh_aim()
+	elif _pad_peak > 0.05:
+		var strength := _pad_peak
+		_pad_peak = 0.0
+		power = 0.0
+		hud.power_bar.display(0.0)
+		_shoot(strength)
+	else:
+		_pad_peak = 0.0
+
+## Botões do controle (os analógicos e o R2 são lidos no _process).
+func _pad_buttons(event: InputEvent) -> bool:
+	if event.is_action_pressed("pad_pause") and state != State.MENU:
+		_toggle_pause()
+	elif event.is_action_pressed("pad_back"):
+		if hud.spin_pad.big:
+			hud.spin_pad.open(false)
+		elif _pad_peak > 0.0:
+			_pad_cancel = true # desiste da tacada: o taco volta sem bater
+			_pad_peak = 0.0
+			power = 0.0
+			hud.power_bar.display(0.0)
+			_refresh_aim()
+		elif hud.is_open():
+			if not hud.press_back() and state != State.MENU:
+				_resume()
+	elif hud.is_open() or paused:
+		return false # X dentro de uma janela é do botão em foco
+	elif event.is_action_pressed("pad_camera") and state != State.MENU:
+		hud.cam_button.text = view.cycle_camera()
+	elif event.is_action_pressed("pad_spin") and (state == State.AIM or state == State.PLACE):
+		hud.spin_pad.open(not hud.spin_pad.big)
+	elif event.is_action_pressed("pad_confirm"):
+		if hud.spin_pad.big:
+			hud.spin_pad.open(false)
+		elif state == State.PLACE:
+			table.respot_cue(table.ball(0).pos)
+			view.sync(table, 0.0)
+			rules.ball_in_hand = false
+			state = State.AIM
+			view.placing = false
+			_update_info()
+			_refresh_aim()
+		elif state == State.AIM:
+			_shoot(_pad_peak if _pad_peak > 0.05 else _last_power)
+			_pad_peak = 0.0
+			_pad_cancel = pad.trigger() > 0.02
+		else:
+			return false
+	else:
+		return false
+	return true
+
+func _fire(dir: Vector2, strength: float, spin: Vector2) -> void:
+	hud.show_aim_controls(false)
+	if mode == Mode.NET and not multiplayer.is_server():
+		# O convidado só pede a tacada; quem simula é o anfitrião.
+		_net_shot.rpc_id(1, dir, strength, spin, table.ball(0).pos)
+		state = State.WAIT
+		view.strike()
+		return
+	if mode == Mode.NET and rules.turn == me:
+		_net_strike.rpc(dir)
+	if rules:
+		targets = rules.legal_targets(table.balls, rules.turn)
+	var delay := view.strike()
+	if delay > 0.0:
+		# Espingarda: a bola só sai no tiro, depois de engatilhar.
+		state = State.FIRING
+		var current := match_id
+		await get_tree().create_timer(delay).timeout
+		if current != match_id:
+			return
+	table.shoot(dir, strength, spin)
+	state = State.ROLLING
+
+func _physics_process(delta: float) -> void:
+	if state != State.ROLLING or paused:
+		return
+	table.step(delta)
+	view.sync(table, delta)
+	for e in table.events:
+		view.react(e)
+	if mode == Mode.NET and not multiplayer.get_peers().is_empty():
+		_net_frame.rpc(table.snapshot())
+		if not table.events.is_empty():
+			_net_events.rpc(table.events)
+	table.events.clear()
+	if not table.moving():
+		_after_shot()
+
+func _after_shot() -> void:
+	if rules == null:
+		_after_run_shot()
+		return
+	rules.resolve(targets, table.first_hit, table.potted)
+	if rules.winner >= 0:
+		_match_over()
+		return
+	if table.potted.has(0):
+		table.respot_cue()
+		view.sync(table, 0.0)
+	_next_turn()
+
+func _match_over() -> void:
+	view.sfx.play("cue_down", 0.8)
+	var won := rules.winner == me
+	match mode:
+		Mode.CLASSIC:
+			var money := ""
+			if bet > 0:
+				money = "\n+R$ %d  (agora você tem R$ %d)" % [wallet.win(bet, level), wallet.money] if won \
+					else "\n-R$ %d  (sobrou R$ %d)" % [bet, wallet.money]
+			if won:
+				view.celebrate()
+			var again: Callable = show_bet if bet > 0 else start_classic.bind(level)
+			bet = 0
+			_menu(("VOCÊ VENCEU!" if won else "O bot venceu.") + money, [
+				["Revanche", again], ["Voltar pro bar", show_menu]])
+		Mode.NET:
+			var host := multiplayer.is_server()
+			if host:
+				_net_turn.rpc(table.state(), rules.to_array())
+			if won:
+				view.celebrate()
+			var options: Array = [["Revanche", _net_start_match]] if host else []
+			options.append(["Sair da sala", show_menu])
+			_menu(("VOCÊ VENCEU!" if won else "Seu amigo venceu.") + ("" if host else "\nQuem criou a sala pode pedir revanche"), options)
+		Mode.RUN:
+			if won:
+				_floor_cleared()
+			else:
+				_lost_life(run.lose_life(), "%s ganhou o duelo." % run.duelist())
+
+func _after_run_shot() -> void:
+	var result := run.resolve(table, table.potted)
+	view.sync(table, 0.0)
+	var objects := table.potted.filter(func(n): return n != 0).size()
+	if objects >= 2:
+		view.announce("COMBO x%d!" % objects, Color("4cc9f0"))
+	match result:
+		"continua":
+			_next_turn()
+		"limpou":
+			_floor_cleared()
+		_:
+			_lost_life(result, "Sem tacadas!")
+
+func _floor_cleared() -> void:
+	view.celebrate()
+	var gained := run.reward()
+	if run.floor_num >= Run.FLOORS:
+		_menu("VOCÊ É O NOVO REI DA MESA!\n+%d giz" % gained, [["Voltar pro bar", show_menu]])
+		return
+	var options: Array = []
+	for id in run.offer():
+		var perk: Dictionary = Run.PERKS[id]
+		options.append(["%s: %s" % [perk.name, perk.desc], _choose_perk.bind(id)])
+	_menu("Andar vencido! +%d giz\nEscolha um perk" % gained, options)
+
+func _lost_life(result: String, why: String) -> void:
+	view.curse()
+	if result == "perdeu_vida":
+		_menu("%s\nVocê perdeu uma vida." % why, [["Repetir andar", _start_floor]])
+	else:
+		_menu("FIM DA CORRIDA no andar %d" % run.floor_num, [
+			["Nova corrida", start_run], ["Oficina", show_shop], ["Voltar pro bar", show_menu]])
+
+func _choose_perk(id: String) -> void:
+	run.take(id)
+	run.floor_num += 1
+	_start_floor()
+
+# ---------- Multijogador ----------
+# O anfitrião é a autoridade: só ele roda a física e as regras. O convidado manda a tacada,
+# recebe a posição das bolas a cada quadro e o estado completo a cada troca de vez.
+# Assim os dois veem a mesma partida mesmo que um celular arredonde contas diferente do outro.
+
+func show_multiplayer() -> void:
+	_leave_online()
+	_menu("MULTIJOGADOR\nUm cria a sala, o outro entra", [
+		["Criar sala", _host_room],
+		["Salas na mesma Wi-Fi", show_lan_rooms],
+		["Entrar com código", _ask_code],
+		["Voltar pro bar", show_menu],
+	])
+
+func _host_room() -> void:
+	if net.host() != OK:
+		_menu("Não consegui abrir a sala.\nA porta %d pode estar em uso." % Net.PORT, [["Voltar", show_multiplayer]])
+		return
+	_room_open = true
+	_internet_line = "Internet: perguntando ao roteador..."
+	_show_room()
+
+func _show_room() -> void:
+	var lan := Net.lan_ip()
+	_menu("SALA CRIADA - esperando seu amigo\n\nMesma Wi-Fi: %s\n%s" % [
+		Net.encode(lan) if lan != "" else "sem Wi-Fi", _internet_line], [["Cancelar", show_multiplayer]])
+
+func _on_internet_ready(code: String, problem: String) -> void:
+	_internet_line = "Internet: " + code if code != "" else "Internet indisponível: " + problem
+	if _room_open:
+		_show_room()
+
+func show_lan_rooms() -> void:
+	if not _browsing:
+		_browsing = true
+		net.listen(true)
+	var options: Array = []
+	for ip in net.rooms:
+		options.append(["Entrar na sala de " + net.rooms[ip].name, _join.bind(ip)])
+	options.append(["Voltar", show_multiplayer])
+	_menu("SALAS NA SUA REDE\n" + ("Procurando... (o amigo precisa ter criado a sala)" if net.rooms.is_empty() else "Toque para entrar"), options)
+
+func _ask_code(title := "CÓDIGO DA SALA") -> void:
+	_leave_online()
+	_menu_mode()
+	hud.ask(title, "ABC-DEFG", "Entrar", func(text: String):
+		var ip := Net.decode(text)
+		if ip == "":
+			_ask_code("Código inválido. Tente de novo")
+		else:
+			_join(ip), show_multiplayer)
+
+func _join(ip: String) -> void:
+	_leave_online()
+	if net.join(ip) != OK:
+		_menu("Não consegui conectar.", [["Voltar", show_multiplayer]])
+		return
+	_menu("Conectando...", [["Cancelar", show_multiplayer]])
+
+## Fecha sala, conexão e busca de salas (ao sair do multijogador por qualquer caminho).
+func _leave_online() -> void:
+	_room_open = false
+	if _browsing:
+		_browsing = false
+		net.listen(false)
+	if mode == Mode.NET:
+		mode = Mode.CLASSIC
+		match_id += 1
+	if net and net.is_online():
+		net.close()
+
+func _on_peer_joined(_id: int) -> void:
+	if multiplayer.is_server() and _room_open:
+		_room_open = false
+		net.stop_beacon()
+		_net_start_match()
+
+func _net_lost() -> void:
+	if mode != Mode.NET:
+		return
+	_leave_online()
+	_menu("A conexão caiu.", [["Voltar pro bar", show_menu]])
+
+func _net_start_match() -> void:
+	if multiplayer.get_peers().is_empty():
+		_menu("Seu amigo saiu da sala.", [["Voltar pro bar", show_menu]])
+		return
+	mode = Mode.NET
+	me = 0
+	rules = Rules.new()
+	table = Table.new()
+	table.rack(CLASSIC_RACK)
+	view.set_mood(0)
+	_begin_table()
+	_net_begin.rpc()
+	_next_turn()
+
+@rpc("authority", "call_remote", "reliable")
+func _net_begin() -> void:
+	mode = Mode.NET
+	me = 1
+	rules = Rules.new()
+	table = Table.new()
+	table.rack(CLASSIC_RACK)
+	view.set_mood(0)
+	_begin_table()
+
+## Estado completo da mesa e das regras a cada troca de vez (e no fim da partida).
+@rpc("authority", "call_remote", "reliable")
+func _net_turn(table_state: Dictionary, rules_state: Array) -> void:
+	if mode != Mode.NET:
+		return
+	table.load_state(table_state)
+	rules.from_array(rules_state)
+	view.sync(table, 0.0)
+	if rules.winner >= 0:
+		_match_over()
+	else:
+		_next_turn()
+
+@rpc("any_peer", "call_remote", "reliable")
+func _net_shot(dir: Vector2, strength: float, spin: Vector2, cue_pos: Vector2) -> void:
+	# Quem manda é o convidado: só aceita na vez dele e com valores dentro do possível.
+	if not multiplayer.is_server() or mode != Mode.NET or state != State.WAIT or rules.turn == me:
+		return
+	if not (dir.is_finite() and spin.is_finite() and cue_pos.is_finite() and is_finite(strength)):
+		return
+	if rules.ball_in_hand:
+		table.respot_cue(cue_pos)
+		rules.ball_in_hand = false
+	view.show_aim(table, dir.normalized(), clampf(strength, 0.0, 1.0), 0)
+	_fire(dir.normalized(), clampf(strength, 0.05, 1.0), spin.limit_length(1.0))
+
+@rpc("authority", "call_remote", "reliable")
+func _net_strike(dir: Vector2) -> void:
+	view.show_aim(table, dir, 1.0, 0)
+	view.strike()
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _net_frame(data: PackedFloat32Array) -> void:
+	if mode == Mode.NET:
+		table.apply_snapshot(data)
+		view.sync(table, get_physics_process_delta_time())
+
+@rpc("authority", "call_remote", "reliable")
+func _net_events(list: Array) -> void:
+	if mode == Mode.NET:
+		for e in list:
+			view.react(e)
+
+## A mira de quem está jogando aparece na tela do outro.
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _net_aim(dir: Vector2, strength: float) -> void:
+	if mode == Mode.NET and state == State.WAIT and rules.turn != me and dir.is_finite() and is_finite(strength):
+		view.show_aim(table, dir.normalized(), clampf(strength, 0.0, 1.0), 0)
+
+# ---------- Controles ----------
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and hud: # botão "voltar" do Android
+		if state != State.MENU:
+			_toggle_pause()
+		elif view.seated and not hud.is_open():
+			show_title()
+		else:
+			show_menu()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if (event is InputEventJoypadButton or event is InputEventJoypadMotion) and _pad_buttons(event):
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and state != State.MENU:
+		_toggle_pause()
+		return
+	if paused or hud.is_open() or (state != State.AIM and state != State.PLACE):
+		return
+	var press: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	var drag: bool = event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
+	if not press and not drag:
+		return
+	# Em 1ª pessoa, arrastar para os lados gira o corpo (e a mira) em volta da branca.
+	if state == State.AIM and view.cam_mode == View.Cam.FIRST:
+		if drag:
+			_nudge(event.relative.x * 0.004)
+		return
+	var point := view.screen_to_table(event.position)
+	if state == State.PLACE:
+		if press:
+			table.respot_cue(point)
+			view.sync(table, 0.0)
+			rules.ball_in_hand = false
+			state = State.AIM
+			view.placing = false
+			_update_info()
+	else:
+		var d: Vector2 = point - table.ball(0).pos
+		if d.length() > 0.03:
+			aim = d.normalized()
+	_refresh_aim()
+
+func _nudge(angle: float) -> void:
+	aim = aim.rotated(angle)
+	_refresh_aim()
+
+func _refresh_aim() -> void:
+	if state != State.AIM and state != State.PLACE:
+		return
+	var sight := run.perk("mira") if mode == Mode.RUN else 1
+	if wallet.impairment() > 0.5:
+		sight = 0 # muito bêbado: a projeção fica curtinha
+	view.show_aim(table, _aim_now(), power, sight, english)
+	if mode == Mode.NET and Time.get_ticks_msec() - _aim_sent > 50: # ~20 vezes por segundo basta
+		_aim_sent = Time.get_ticks_msec()
+		_net_aim.rpc(_aim_now(), power)

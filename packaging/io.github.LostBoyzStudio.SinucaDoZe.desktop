@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sinuca do Zé
+Comment=Bar pool with a roguelite mode, bets and multiplayer
+Comment[pt_BR]=Sinuca de buteco com roguelite, apostas e multijogador
+Exec=sinuca-do-ze
+Icon=io.github.LostBoyzStudio.SinucaDoZe
+Terminal=false
+Categories=Game;SportsGame;
+Keywords=pool;billiards;snooker;8-ball;sinuca;bilhar;

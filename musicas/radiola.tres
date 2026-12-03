@@ -1,0 +1,11 @@
+[gd_resource type="AudioStreamPlaylist" format=3]
+
+[ext_resource type="AudioStream" uid="uid://bl4priad0x7dr" path="res://musicas/Decida.mp3" id="1"]
+[ext_resource type="AudioStream" uid="uid://dvy32qlprt81i" path="res://musicas/Mel.mp3" id="2"]
+[ext_resource type="AudioStream" uid="uid://db8y1v6lyrdl6" path="res://musicas/Liga pra Mim (Ao Vivo).mp3" id="3"]
+
+[resource]
+stream_count = 3
+stream_0 = ExtResource("1")
+stream_1 = ExtResource("2")
+stream_2 = ExtResource("3")

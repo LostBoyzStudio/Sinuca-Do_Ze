@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.LostBoyzStudio.SinucaDoZe</id>
+  <name>Sinuca do Zé</name>
+  <summary>Bar pool with a roguelite mode, bets and multiplayer</summary>
+  <summary xml:lang="pt_BR">Sinuca de buteco com roguelite, apostas e multijogador</summary>
+  <developer id="io.github.lostboyzstudio">
+    <name>Lost Boys Studio</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <launchable type="desktop-id">io.github.LostBoyzStudio.SinucaDoZe.desktop</launchable>
+  <url type="homepage">https://lostboys-website.vercel.app</url>
+  <description>
+    <p>Pull up a chair at Zé's bar: cold beer, plastic tables and a pool table waiting for a challenger.</p>
+    <p xml:lang="pt_BR">Puxe uma cadeira no Bar do Zé: cerveja gelada, mesa de plástico e uma sinuca esperando um desafiante.</p>
+    <ul>
+      <li>Classic 8-ball against bots, for fun or betting your money</li>
+      <li xml:lang="pt_BR">Bola 8 clássica contra bots, de graça ou apostando seu dinheiro</li>
+      <li>Roguelite mode "The King of the Table": perks, duels and bosses</li>
+      <li xml:lang="pt_BR">Modo roguelite "O Rei da Mesa": perks, duelos e chefes</li>
+      <li>Aim with ball path projection and cue ball spin</li>
+      <li xml:lang="pt_BR">Mira com projeção da trajetória e efeito na bola branca</li>
+      <li>Multiplayer on the same Wi-Fi or with a room code</li>
+      <li xml:lang="pt_BR">Multijogador na mesma Wi-Fi ou com código de sala</li>
+      <li>Cue shop with collectible skins and gamepad support</li>
+      <li xml:lang="pt_BR">Loja de tacos com skins colecionáveis e suporte a controle</li>
+    </ul>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/LostBoyzStudio/Sinuca-Do_Ze/main/packaging/screenshots/2-primeira-pessoa.png</image>
+      <caption>First-person aim at the bar table</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/LostBoyzStudio/Sinuca-Do_Ze/main/packaging/screenshots/3-mira-e-efeito.png</image>
+      <caption>Path projection and cue ball spin</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/LostBoyzStudio/Sinuca-Do_Ze/main/packaging/screenshots/1-bar.png</image>
+      <caption>The bar is the main menu</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/LostBoyzStudio/Sinuca-Do_Ze/main/packaging/screenshots/4-roguelite.png</image>
+      <caption>Roguelite mode with explosive perks</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/LostBoyzStudio/Sinuca-Do_Ze/main/packaging/screenshots/5-loja-de-tacos.png</image>
+      <caption>Cue shop</caption>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Game</category>
+    <category>SportsGame</category>
+  </categories>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+    <control>gamepad</control>
+  </supports>
+  <branding>
+    <color type="primary" scheme_preference="light">#c77dff</color>
+    <color type="primary" scheme_preference="dark">#5a189a</color>
+  </branding>
+  <content_rating type="oars-1.1">
+    <content_attribute id="drugs-alcohol">moderate</content_attribute>
+    <content_attribute id="money-gambling">moderate</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="1.0" date="2026-12-03">
+      <description>
+        <p>First release (without the jukebox music).</p>
+      </description>
+    </release>
+  </releases>
+</component>

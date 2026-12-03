@@ -1,0 +1,317 @@
+@tool
+extends RefCounted
+## Física pura da mesa (plano 2D). Não conhece nada de tela: o 3D só desenha o resultado.
+
+const HALF_W := 1.27
+const HALF_H := 0.635
+const R := 0.0286
+const SUBSTEPS := 10
+const MAX_SPEED := 5.0
+const RAIL_BOUNCE := 0.78
+const FOLLOW := 0.7   ## Quanto o efeito alto/baixo empurra a branca depois do choque.
+const SIDE_K := 0.5   ## Quanto o efeito lateral desvia a branca na tabela.
+const SIDE_KEEP := 0.5 ## Fração do efeito lateral que sobra depois de cada tabela.
+
+var balls: Array = []
+var pocket_radius := 0.065
+var friction := 0.45
+var magnet := 0.0
+var blast := 0.0
+## Efeito da branca: x = lado (+ direita), y = altura (+ em cima segue, - embaixo volta).
+var spin := Vector2.ZERO
+# Registro da tacada atual
+var first_hit := -1
+var potted: Array = []
+var blast_used := false
+# Acontecimentos da tacada (sons e efeitos leem isto). Quem consome limpa a lista.
+var events: Array = []
+
+func pockets() -> Array:
+	return [Vector2(-HALF_W, -HALF_H), Vector2(0, -HALF_H - 0.012), Vector2(HALF_W, -HALF_H),
+		Vector2(-HALF_W, HALF_H), Vector2(0, HALF_H + 0.012), Vector2(HALF_W, HALF_H)]
+
+func add_ball(num: int, pos: Vector2) -> void:
+	balls.append({"num": num, "pos": pos, "vel": Vector2.ZERO, "alive": true})
+
+func ball(num: int) -> Dictionary:
+	for b in balls:
+		if b.num == num:
+			return b
+	return {}
+
+func shoot(dir: Vector2, power: float, english := Vector2.ZERO) -> void:
+	first_hit = -1
+	potted = []
+	blast_used = false
+	spin = english.limit_length(1.0)
+	ball(0).vel = dir.normalized() * clampf(power, 0.05, 1.0) * MAX_SPEED
+	events.append({"t": "cue", "pos": ball(0).pos, "power": power})
+
+func moving() -> bool:
+	for b in balls:
+		if b.alive and b.vel.length_squared() > 0.0:
+			return true
+	return false
+
+func step(delta: float) -> void:
+	var dt := delta / SUBSTEPS
+	for i in SUBSTEPS:
+		_move(dt)
+		_collide()
+
+func _move(dt: float) -> void:
+	for b in balls:
+		if not b.alive or b.vel == Vector2.ZERO:
+			continue
+		b.pos += b.vel * dt
+		var speed: float = b.vel.length()
+		var new_speed := maxf(0.0, speed - (friction + speed * 0.25) * dt)
+		b.vel = b.vel * (new_speed / speed) if new_speed > 0.01 else Vector2.ZERO
+		if b.num == 0:
+			spin *= exp(-speed * dt * 0.4) # o efeito se gasta conforme a branca rola
+		var mouth = null
+		for p in pockets():
+			var dist: float = b.pos.distance_to(p)
+			if dist < pocket_radius:
+				_pot(b, p)
+				break
+			if dist < pocket_radius * 1.7:
+				mouth = p
+				if magnet > 0.0 and b.num != 0:
+					b.vel += (p - b.pos).normalized() * magnet * dt
+		if not b.alive:
+			continue
+		if mouth != null:
+			# Na boca da caçapa não há tabela; se escapar da mesa ali, caiu.
+			if absf(b.pos.x) > HALF_W or absf(b.pos.y) > HALF_H:
+				_pot(b, mouth)
+			continue
+		for axis in 2:
+			var limit := (HALF_W if axis == 0 else HALF_H) - R
+			if absf(b.pos[axis]) > limit:
+				b.pos[axis] = signf(b.pos[axis]) * limit
+				events.append({"t": "rail", "pos": b.pos, "speed": absf(b.vel[axis])})
+				b.vel = bank(b.vel, axis, spin.x if b.num == 0 else 0.0)
+				if b.num == 0:
+					spin.x *= SIDE_KEEP
+
+## Rebote na tabela. O efeito lateral empurra a bola para o lado do efeito
+## (visto por quem tacou), proporcional à força com que ela bateu.
+static func bank(v: Vector2, axis: int, side: float) -> Vector2:
+	var right := v.rotated(PI * 0.5)
+	var push := absf(v[axis]) * side * SIDE_K
+	v[axis] *= -RAIL_BOUNCE
+	v[1 - axis] += signf(right[1 - axis]) * push
+	return v
+
+func _pot(b: Dictionary, pocket: Vector2) -> void:
+	b.alive = false
+	events.append({"t": "pot", "pos": b.pos, "num": b.num, "speed": b.vel.length(), "pocket": pocket})
+	b.vel = Vector2.ZERO
+	potted.append(b.num)
+
+func _collide() -> void:
+	for i in balls.size():
+		var a: Dictionary = balls[i]
+		if not a.alive:
+			continue
+		for j in range(i + 1, balls.size()):
+			var b: Dictionary = balls[j]
+			if not b.alive:
+				continue
+			var d: Vector2 = b.pos - a.pos
+			var dist := d.length()
+			if dist >= 2.0 * R or dist == 0.0:
+				continue
+			# Descobrimos o choque já com as bolas sobrepostas, e a linha dos centros sai torta
+			# (uns 2 graus num corte). Então voltamos as duas ao instante exato do encosto:
+			# |d - w*s| = 2R é uma equação do 2º grau em s (s = quanto tempo voltar).
+			var w: Vector2 = b.vel - a.vel
+			var dw := d.dot(w)
+			var back := 0.0
+			if dw < 0.0:
+				var ww := w.length_squared()
+				back = (dw + sqrt(dw * dw - ww * (dist * dist - 4.0 * R * R))) / ww
+				a.pos -= a.vel * back
+				b.pos -= b.vel * back
+				d = b.pos - a.pos
+				dist = d.length()
+			var n := d / dist
+			var rel: float = (a.vel - b.vel).dot(n)
+			if rel <= 0.0:
+				# Encostadas sem se aproximar (ex.: no triângulo): só desgruda.
+				var overlap := 2.0 * R - dist
+				a.pos -= n * overlap * 0.5
+				b.pos += n * overlap * 0.5
+				continue
+			events.append({"t": "ball", "pos": a.pos + n * R, "speed": rel})
+			var cue_dir: Vector2 = a.vel.normalized() if a.num == 0 else b.vel.normalized()
+			var impulse := n * rel * 0.975
+			a.vel -= impulse
+			b.vel += impulse
+			a.pos += a.vel * back # devolve o tempo que voltamos, já com as velocidades novas
+			b.pos += b.vel * back
+			if first_hit == -1 and (a.num == 0 or b.num == 0):
+				first_hit = b.num if a.num == 0 else a.num
+				# Efeito alto/baixo: no primeiro choque a rotação da branca vira "segue" ou "volta".
+				var cue: Dictionary = a if a.num == 0 else b
+				cue.vel += cue_dir * spin.y * rel * FOLLOW
+				spin.y = 0.0
+				if blast > 0.0 and not blast_used:
+					blast_used = true
+					_explode(a.pos + n * R)
+
+func _explode(center: Vector2) -> void:
+	events.append({"t": "blast", "pos": center})
+	for b in balls:
+		var d: float = b.pos.distance_to(center)
+		if b.alive and b.num != 0 and d < 0.3:
+			b.vel += (b.pos - center).normalized() * blast * (1.0 - d / 0.3)
+
+# ---------- Previsão (mira) ----------
+
+## Caminho da branca (rebatendo em até `banks` tabelas), bola fantasma no contato, rumo da
+## bola atingida e desvio da branca depois do choque. Usa as mesmas regras de step(),
+## então a mira mostra o que a física vai fazer (menos o atrito, que só encurta o caminho).
+func predict(dir: Vector2, english: Vector2, banks: int) -> Dictionary:
+	var pos: Vector2 = ball(0).pos
+	var d := dir.normalized()
+	var side := english.x
+	var out := {"path": PackedVector2Array([pos]), "ghost": null, "target": PackedVector2Array(),
+		"after": PackedVector2Array(), "pocket": false}
+	for i in banks + 1:
+		var wall := _trace(pos, d)
+		var hit := _cast(pos, d, pos.distance_to(wall.to))
+		if not hit.ball.is_empty():
+			var ghost: Vector2 = pos + d * hit.t
+			out.path.append(ghost)
+			out.ghost = ghost
+			var n: Vector2 = (hit.ball.pos - ghost).normalized()
+			var obj := _trace(hit.ball.pos, n)
+			out.target = PackedVector2Array([hit.ball.pos, obj.to])
+			out.pocket = obj.pocket
+			# Mesmo choque do _collide (com velocidade 1): perde a parte na linha dos centros e ganha o efeito.
+			var hit_cos := d.dot(n)
+			var v := d - n * hit_cos * 0.975 + d * english.y * hit_cos * FOLLOW
+			if v.length() > 0.03:
+				var leave := _trace(ghost, v.normalized())
+				var reach := minf(ghost.distance_to(leave.to), 0.45 * v.length())
+				out.after = PackedVector2Array([ghost, ghost + v.normalized() * reach])
+			return out
+		out.path.append(wall.to)
+		if wall.pocket:
+			return out
+		d = bank(d, wall.axis, side).normalized()
+		side *= SIDE_KEEP
+		pos = wall.to
+	return out
+
+## Até onde a bola anda em linha reta antes de bater na tabela ou cair numa caçapa.
+func _trace(from: Vector2, d: Vector2) -> Dictionary:
+	var t := INF
+	var axis := 0
+	for k in 2:
+		if absf(d[k]) > 0.0001:
+			var limit := (HALF_W if k == 0 else HALF_H) - R
+			var tk := (signf(d[k]) * limit - from[k]) / d[k]
+			if tk < t:
+				t = tk
+				axis = k
+	var to := from + d * t
+	var r2 := pocket_radius * pocket_radius
+	for p in pockets():
+		var rel: Vector2 = p - from
+		var along := rel.dot(d)
+		var miss := rel.length_squared() - along * along
+		if along > 0.0 and along < t + pocket_radius and miss < r2:
+			return {"to": from + d * maxf(0.0, along - sqrt(r2 - miss)), "axis": axis, "pocket": true}
+	for p in pockets():
+		if to.distance_to(p) < pocket_radius * 1.7: # sem tabela na boca da caçapa
+			return {"to": to, "axis": axis, "pocket": true}
+	return {"to": to, "axis": axis, "pocket": false}
+
+## Primeira bola que a branca encostaria andando de `from` na direção `d`, até `max_t`.
+func _cast(from: Vector2, d: Vector2, max_t: float) -> Dictionary:
+	var best := {}
+	var best_t := max_t
+	var reach := 4.0 * R * R
+	for b in balls:
+		if not b.alive or b.num == 0:
+			continue
+		var rel: Vector2 = b.pos - from
+		var along := rel.dot(d)
+		var miss := rel.length_squared() - along * along
+		if along > 0.0 and miss < reach:
+			var t := along - sqrt(reach - miss)
+			if t < best_t:
+				best_t = t
+				best = b
+	return {"t": best_t, "ball": best}
+
+# ---------- Rede ----------
+
+## Posição, velocidade e "viva" de cada bola, na ordem de `balls` (o outro lado usa a mesma ordem).
+func snapshot() -> PackedFloat32Array:
+	var data := PackedFloat32Array()
+	for b in balls:
+		data.append_array([b.pos.x, b.pos.y, b.vel.x, b.vel.y, 1.0 if b.alive else 0.0])
+	return data
+
+func apply_snapshot(data: PackedFloat32Array) -> void:
+	for i in mini(balls.size(), data.size() / 5):
+		var b: Dictionary = balls[i]
+		b.pos = Vector2(data[i * 5], data[i * 5 + 1])
+		b.vel = Vector2(data[i * 5 + 2], data[i * 5 + 3])
+		b.alive = data[i * 5 + 4] > 0.5
+
+func state() -> Dictionary:
+	var list: Array = []
+	for b in balls:
+		list.append([b.num, b.pos.x, b.pos.y, b.alive])
+	return {"balls": list, "pocket_radius": pocket_radius, "friction": friction}
+
+func load_state(s: Dictionary) -> void:
+	balls = []
+	for e in s.balls:
+		add_ball(int(e[0]), Vector2(e[1], e[2]))
+		balls[-1].alive = bool(e[3])
+	pocket_radius = s.pocket_radius
+	friction = s.friction
+
+## Posição livre mais próxima do ponto desejado (bola na mão / reposição).
+func free_spot(want: Vector2) -> Vector2:
+	var p := Vector2(clampf(want.x, -HALF_W + R, HALF_W - R), clampf(want.y, -HALF_H + R, HALF_H - R))
+	for attempt in 200:
+		var ok := true
+		for b in balls:
+			if b.alive and b.num != 0 and b.pos.distance_to(p) < 2.1 * R:
+				ok = false
+		for q in pockets():
+			if q.distance_to(p) < pocket_radius * 1.7:
+				ok = false
+		if ok:
+			return p
+		p = Vector2(randf_range(-1.0, 1.0), randf_range(-0.45, 0.45))
+	return p
+
+func respot_cue(want: Vector2 = Vector2(-0.65, 0.0)) -> void:
+	var cue := ball(0)
+	cue.alive = true
+	cue.vel = Vector2.ZERO
+	cue.pos = free_spot(want)
+
+## Monta um triângulo com as bolas informadas.
+func rack(numbers: Array) -> void:
+	balls = []
+	add_ball(0, Vector2(-0.65, 0.0))
+	var i := 0
+	var row := 0
+	while i < numbers.size():
+		for k in row + 1:
+			if i >= numbers.size():
+				break
+			var x := 0.55 + row * R * 1.75
+			var y := (k - row * 0.5) * R * 2.02
+			add_ball(numbers[i], Vector2(x, y))
+			i += 1
+		row += 1
