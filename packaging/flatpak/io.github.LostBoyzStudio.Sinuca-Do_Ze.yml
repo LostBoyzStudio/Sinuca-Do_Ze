@@ -29,4 +29,4 @@ modules:
         sha256: abd1cb02128be91aa157cb02d97ee5514a09b4666f4e832ba5981c77b8a2ee3c
       - type: git    # atalho, ficha da loja e ícone
         url: https://github.com/LostBoyzStudio/Sinuca-Do_Ze.git
-        commit: c5006a3519beec4f061af075c687def982ac8ba9
+        commit: 633803f4ee09cba96108308b66a615a88e74cbb4
