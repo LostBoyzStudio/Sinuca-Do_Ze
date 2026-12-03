@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Sinuca do Zé
-Comment=Bar pool with a roguelite mode, bets and multiplayer
-Comment[pt_BR]=Sinuca de buteco com roguelite, apostas e multijogador
+Comment=Bar pool with bets and a roguelite
+Comment[pt_BR]=Sinuca de buteco com apostas e roguelite
 Exec=sinuca-do-ze
 Icon=${SNAP}/meta/gui/sinuca-do-ze.png
 Terminal=false

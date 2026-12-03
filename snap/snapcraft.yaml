@@ -3,7 +3,7 @@ name: sinuca-do-ze
 title: Sinuca do Zé
 base: core24
 version: '1.0'
-summary: Bar pool with a roguelite mode, bets and multiplayer
+summary: Bar pool with bets and a roguelite
 description: |
   Pull up a chair at Zé's bar: cold beer, plastic tables and a pool table waiting for a challenger.
 
