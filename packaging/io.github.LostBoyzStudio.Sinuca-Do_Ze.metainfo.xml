@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.LostBoyzStudio.SinucaDoZe</id>
+  <id>io.github.LostBoyzStudio.Sinuca-Do_Ze</id>
   <name>Sinuca do Zé</name>
   <summary>Bar pool with bets and a roguelite</summary>
   <summary xml:lang="pt_BR">Sinuca de buteco com apostas e roguelite</summary>
@@ -8,8 +8,8 @@
     <name>Lost Boys Studio</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
-  <launchable type="desktop-id">io.github.LostBoyzStudio.SinucaDoZe.desktop</launchable>
+  <project_license>LicenseRef-proprietary=https://github.com/LostBoyzStudio/Sinuca-Do_Ze/blob/main/LICENSE.md</project_license>
+  <launchable type="desktop-id">io.github.LostBoyzStudio.Sinuca-Do_Ze.desktop</launchable>
   <url type="homepage">https://lostboys-website.vercel.app</url>
   <description>
     <p>Pull up a chair at Zé's bar: cold beer, plastic tables and a pool table waiting for a challenger.</p>
