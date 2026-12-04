@@ -52,13 +52,15 @@ var rival: Node3D ## Adversário em pé ao lado da mesa (cenas/personagens/*.tsc
 var spectating := false ## Vez do adversário: câmera do outro lado da mesa, olhando ele jogar.
 var _spectate_from := Vector2.ZERO ## Onde ele vai tacar (a câmera fica do lado oposto).
 var _bot_tip := 0.05 ## Distância da ponta do taco até a branca quando o adversário segura.
-## Pose de tacada do personagem (personagem.gd, debrucar ~1): a mão do taco fica GRIP_FWD à frente
-## dos pés e a mão da ponte BRIDGE_FROM_GRIP mais à frente, no taco.
-const GRIP_FWD := -0.05 ## A mão do taco fica do lado do quadril, um pouco atrás dos pés.
-const BRIDGE_FROM_GRIP := 0.75 ## A ponte fica perto da branca, com o braço esticado.
-const TIP_TO_GRIP := 0.973 ## Da ponta do taco até a mão (0.553 + 0.42).
-const SIDE_STEP := 0.16 ## Quanto ele fica ao lado da linha do taco.
-const MIN_STAND := 0.96 ## Distância mínima da branca até os pés (o taco precisa caber).
+## Pose de tacada do personagem (personagem.gd): a mão do taco fica GRIP_FWD à frente dos pés
+## (negativo = atrás) e a mão da ponte BRIDGE_FROM_GRIP mais à frente, no taco.
+## Medidas de gente: o ombro direito fica uns 40 cm à frente da mão do taco (braço vai para trás,
+## antebraço cai na vertical) e a ponte fica uns 20 cm atrás da ponta.
+const GRIP_FWD := -0.25 ## A mão do taco fica do lado do quadril, atrás dos pés.
+const BRIDGE_FROM_GRIP := 0.95 ## Da mão do taco até a ponte (braço da ponte quase esticado).
+const TIP_TO_GRIP := 1.203 ## Da ponta do taco até a mão (0.553 + 0.65, ver GRIP do personagem).
+const BOT_TILT := 0.06 ## Inclinação do taco do adversário: quase nivelado, só o bastante para passar a borda.
+const MIN_STAND := 0.86 ## Distância mínima da branca até os pés (o taco precisa caber).
 ## Borda da madeira a partir do pano (a mesa é montada em _build_table).
 const RAIL_OUT := 0.15
 ## Retângulo em volta da mesa por onde o adversário anda: fora da madeira, com folga para a barriga
@@ -200,6 +202,7 @@ func preview_skin(id: String) -> void:
 	_stick.visible = id != ""
 
 ## Modelo de cada skin, ao longo do eixo Y local (+Y = ponta, sempre em 0.555; +Z = para cima).
+## Taco de verdade: 1,46 m, da ponta (0.555) até o fim do cabo (-0.9).
 func _build_skin(id: String) -> void:
 	for part in _stick.get_children():
 		part.free()
@@ -207,8 +210,8 @@ func _build_skin(id: String) -> void:
 	_built = id
 	match id:
 		"vassoura":
-			Toon.cyl(_stick, 0.011, 0.011, 1.04, Vector3(0, 0.035, 0), Color("e8c07d"), 0.003)
-			Toon.cyl(_stick, 0.0125, 0.0125, 0.07, Vector3(0, -0.52, 0), Color("3a86ff"), 0.003) # ponteira de plástico
+			Toon.cyl(_stick, 0.011, 0.011, 1.38, Vector3(0, -0.135, 0), Color("e8c07d"), 0.003)
+			Toon.cyl(_stick, 0.0125, 0.0125, 0.07, Vector3(0, -0.86, 0), Color("3a86ff"), 0.003) # ponteira de plástico
 			Toon.cyl(_stick, 0.0115, 0.0115, 0.012, Vector3(0, 0.549, 0), Color("ef233c"), 0.002) # rosca
 		"brasil":
 			_classic_shape(Color("009c3b"), Color("ffdf00"), Color("ffdf00"), Color("002776"))
@@ -248,9 +251,9 @@ func _build_skin(id: String) -> void:
 
 ## O formato do taco do bar (cabo, anel, haste, virola e ponta), com as cores de cada skin.
 func _classic_shape(butt: Color, ring: Color, shaft: Color, tip: Color) -> void:
-	Toon.cyl(_stick, 0.011, 0.016, 0.42, Vector3(0, -0.34, 0), butt, 0.003)
-	Toon.cyl(_stick, 0.0115, 0.0118, 0.03, Vector3(0, -0.115, 0), ring, 0.003)
-	Toon.cyl(_stick, 0.0075, 0.0115, 0.63, Vector3(0, 0.215, 0), shaft, 0.003)
+	Toon.cyl(_stick, 0.0118, 0.0165, 0.68, Vector3(0, -0.56, 0), butt, 0.003)
+	Toon.cyl(_stick, 0.0115, 0.0118, 0.03, Vector3(0, -0.205, 0), ring, 0.003)
+	Toon.cyl(_stick, 0.0075, 0.0115, 0.72, Vector3(0, 0.17, 0), shaft, 0.003)
 	Toon.cyl(_stick, 0.0075, 0.0075, 0.015, Vector3(0, 0.5375, 0), Color("fffbea"), 0.002)
 	Toon.cyl(_stick, 0.007, 0.0075, 0.008, Vector3(0, 0.549, 0), tip, 0.002)
 
@@ -376,9 +379,10 @@ func rival_go_shoot(from: Vector2, dir: Vector2) -> float:
 	# Bola perto da borda: ele fica mais para trás, senão o taco não cabe entre ele e a bola.
 	var t := maxf(from.distance_to(exit), MIN_STAND)
 	# O taco corre do lado direito do corpo (junto do quadril), não pelo meio da barriga:
-	# ele fica um pouco à esquerda da linha da tacada.
+	# ele fica à esquerda da linha da tacada, o quanto a largura do corpo dele pede.
 	var left := Vector2(dir.y, -dir.x).normalized()
-	var stand := from - dir.normalized() * t + left * SIDE_STEP
+	var side: float = rival.lado() if rival else 0.27
+	var stand := from - dir.normalized() * t + left * side
 	_bot_tip = t - GRIP_FWD - TIP_TO_GRIP
 	_spectate_from = stand
 	spectating = true
@@ -397,7 +401,7 @@ func rival_aim(table: Table, dir: Vector2, power: float) -> void:
 	if rival == null:
 		return
 	var from: Vector2 = table.ball(0).pos
-	var axis := Vector3(dir.x, -0.1, dir.y).normalized()
+	var axis := Vector3(dir.x, -BOT_TILT, dir.y).normalized()
 	var tip := Vector3(from.x, Table.R, from.y) - Vector3(dir.x, 0, dir.y) * _bot_tip
 	_stick.basis = _along(axis)
 	_stick.position = tip - axis * 0.553 # 0.553 = do meio do taco até a ponta

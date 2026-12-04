@@ -81,14 +81,14 @@ func _body() -> void:
 	var b: float = _look.barriga - 1.0 # 0 = normal, + = barrigudo
 	# Tronco (camisa): anéis tirados de um perfil suave (torso_at), do quadril ao ombro.
 	var rings: Array = []
-	for i in 12:
-		var y := lerpf(0.86, 1.30, i / 11.0)
+	for i in 13:
+		var y := lerpf(0.86, 1.32, i / 12.0)
 		var t := torso_at(y)
 		if y < 0.9:
 			rings.append(_ring(y, t.x, t.y, t.z, "Quadril", "Coluna", 0.5))
 		else: # da coluna para o peito aos poucos: dobra redondo
 			rings.append(_ring(y, t.x, t.y, t.z, "Coluna", "Peito", clampf((y - 0.95) / 0.25, 0.0, 1.0)))
-	_tube("camisa", rings)
+	_tube("camisa", rings, 0.55) # ombro largo e caído, não uma cúpula alta
 	var mid := torso_at(1.0)
 	belly = Vector4(1.0, mid.z, mid.x, mid.y)
 	# Calça no quadril, um pouco maior que a camisa (a camisa fica por dentro, sem brigar pelo pixel).
@@ -112,11 +112,11 @@ func _body() -> void:
 		var x: float = 0.21 * s
 		# Manga (camisa) e braço (pele): o cotovelo mistura os dois ossos para dobrar redondo.
 		_tube("camisa", [
-			_ring(1.31, 0.073, 0.073, 0.0, "Peito", "Braco" + side, 0.7, x),
-			_ring(1.22, 0.071, 0.071, 0.0, "Braco" + side, "", 0.0, x),
+			_ring(1.27, 0.074, 0.074, 0.0, "Peito", "Braco" + side, 0.6, x),
+			_ring(1.20, 0.071, 0.071, 0.0, "Braco" + side, "", 0.0, x),
 			_ring(1.12, 0.067, 0.067, 0.0, "Braco" + side, "", 0.0, x),
 			_ring(1.06, 0.065, 0.065, 0.0, "Braco" + side, "", 0.0, x),
-		])
+		], 0.6) # a tampa de cima fica quase toda dentro do ombro do tronco
 		_tube("pele", [
 			_ring(1.10, 0.05, 0.05, 0.0, "Braco" + side, "", 0.0, x),
 			_ring(1.03, 0.05, 0.05, 0.0, "Braco" + side, "Antebraco" + side, 0.25, x),
@@ -151,7 +151,7 @@ func torso_at(y: float) -> Vector3:
 
 static func profile(y: float, barriga: float) -> Vector3:
 	const KEYS := [[0.80, 0.16, 0.122, 0.0], [0.86, 0.165, 0.125, 0.0], [0.95, 0.17, 0.135, 0.005],
-		[1.03, 0.175, 0.145, 0.01], [1.12, 0.185, 0.14, 0.01], [1.22, 0.19, 0.13, 0.0], [1.30, 0.15, 0.11, 0.0]]
+		[1.03, 0.175, 0.145, 0.01], [1.12, 0.185, 0.14, 0.01], [1.22, 0.198, 0.13, 0.0], [1.28, 0.19, 0.118, 0.0], [1.32, 0.165, 0.105, 0.0]]
 	var base := Vector3(KEYS[0][1], KEYS[0][2], KEYS[0][3])
 	for i in KEYS.size() - 1:
 		var a: Array = KEYS[i]
@@ -289,20 +289,28 @@ func _face() -> Dictionary:
 	var pupils: Array = []
 	var brows: Array = []
 	for s in [-1.0, 1.0]:
+		# Olho colado na cabeça: na superfície e virado para a normal dali. Antes era uma esfera
+		# solta num ponto fixo e a borda saía pelo lado da cabeça (mancha branca de perfil).
 		var eye := Node3D.new()
 		eye.name = "Olho"
-		eye.position = c + Vector3(0.074 * s, 0.03, 0.165)
+		var at := _on_head(0.074 * s, 0.03, -0.009)
+		eye.position = at[0]
+		eye.rotation = at[1]
 		head.add_child(eye)
-		var white := Toon.add(eye, _sphere(0.054), Color("fffbea"), Vector3.ZERO, 0.006, 0.4)
-		white.scale = Vector3(0.95, 1.15, 0.7)
+		var white := Toon.add(eye, _sphere(0.054), Color("fffbea"), Vector3.ZERO, 0.005, 0.4)
+		white.scale = Vector3(0.95, 1.15, 0.45)
 		var pupil := Node3D.new()
-		pupil.position = Vector3(0, 0, 0.032)
+		pupil.position = Vector3(0, 0, 0.017)
 		eye.add_child(pupil)
-		Toon.add(pupil, _sphere(0.024), dark, Vector3.ZERO, 0.0, 0.3)
-		Toon.add(pupil, _sphere(0.008), Color.WHITE, Vector3(-0.008, 0.01, 0.018), 0.0, 0.2)
+		var dot := Toon.add(pupil, _sphere(0.024), dark, Vector3.ZERO, 0.0, 0.3)
+		dot.scale = Vector3(1, 1, 0.5)
+		Toon.add(pupil, _sphere(0.008), Color.WHITE, Vector3(-0.008, 0.01, 0.01), 0.0, 0.2)
 		eyes.append(eye)
 		pupils.append(pupil)
-		var brow := Toon.box(head, Vector3(0.075, 0.017, 0.02), eye.position + Vector3(0, 0.068, 0.034), _look.cabelo if int(_look.penteado) > 0 else skin.darkened(0.45), 0.004)
+		# Sobrancelha deitada na testa (metade dentro da pele), não flutuando na frente.
+		var b := _on_head(0.074 * s, 0.098, 0.0)
+		var brow := Toon.box(head, Vector3(0.075, 0.018, 0.02), b[0], _look.cabelo if int(_look.penteado) > 0 else skin.darkened(0.45), 0.004)
+		brow.rotation = b[1]
 		brows.append(brow)
 		var ear := Toon.add(head, _sphere(0.048), skin, c + Vector3(0.2 * s, -0.01, 0.0), INK)
 		ear.scale = Vector3(0.45, 1.0, 0.75)
@@ -332,6 +340,15 @@ func _face() -> Dictionary:
 		Toon.box(head, Vector3(0.03, 0.01, 0.01), c + Vector3(0, 0.035, 0.205), dark, 0.0)
 	_hat(head, c)
 	return {"eyes": eyes, "pupils": pupils, "brows": brows, "mouth": mouth}
+
+## Ponto na superfície da cabeça na altura (x, y) do rosto, "out" para fora da pele, e a
+## rotação que vira o eixo Z da peça para a normal da cabeça ali.
+func _on_head(x: float, y: float, out: float) -> Array:
+	var r := HEAD_R
+	var z := r.z * sqrt(maxf(0.0, 1.0 - pow(x / r.x, 2.0) - pow(y / r.y, 2.0)))
+	var n := Vector3(x / (r.x * r.x), y / (r.y * r.y), z / (r.z * r.z)).normalized()
+	var p := HEAD + Vector3(x, y, z) + n * out
+	return [p, Vector3(-asin(n.y), atan2(n.x, n.z), 0.0)]
 
 func _hat(head: Node3D, c: Vector3) -> void:
 	var color: Color = _look.cor_do_chapeu

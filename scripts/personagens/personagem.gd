@@ -18,7 +18,8 @@ extends Node3D
 signal olhar_mudou(estado: int)
 
 const Corpo := preload("res://scripts/personagens/corpo.gd")
-const GRIP := -0.42 ## Onde a mão direita pega o taco (eixo do taco, a partir do meio).
+const HIP_SHIFT := 0.08 ## Debruçado, o quadril vai para o lado do taco (a cabeça fica em cima dele).
+const GRIP := -0.65 ## Onde a mão direita pega o taco (eixo do taco, a partir do meio): 25 cm do fim do cabo.
 
 enum Olhar { MESA, DISTRAIDO, VIRANDO }
 enum Chapeu { NENHUM, BONE, PALHA, COROA, CARTOLA }
@@ -91,7 +92,7 @@ enum Distracao { CELULAR, CERVEJA, TV }
 ## Velocidade andando em volta da mesa (metros por segundo).
 @export_range(0.5, 3.0, 0.1) var passo := 1.4
 ## Quanto ele se debruça na mesa para tacar (radianos, somando coluna e peito).
-@export_range(0.4, 1.4, 0.05) var debrucar := 1.15
+@export_range(0.4, 1.4, 0.05) var debrucar := 1.25
 
 var estado := Olhar.MESA
 var _watching := false ## É a vez do jogador (o adversário fica de olho e se distrai).
@@ -249,6 +250,14 @@ func frente() -> float:
 	var up := b.x - 0.93 # altura da barriga acima do osso da coluna
 	return (up * sin(lean) + (b.y + b.w) * cos(lean) - 0.06) * altura
 
+## Quanto ele fica ao lado da linha do taco, debruçado, para o taco passar do lado do quadril e
+## da barriga em vez de atravessar o corpo. Vem do mesmo perfil de tronco que monta a malha.
+func lado() -> float:
+	var widest := 0.0
+	for y in [0.86, 0.95, 1.0, 1.05]: # cintura e barriga
+		widest = maxf(widest, Corpo.profile(y, barriga).x)
+	return (HIP_SHIFT + widest + 0.06) * altura
+
 # ---------- Animação ----------
 
 func _mudar(novo: int) -> void:
@@ -331,7 +340,7 @@ func _pose(k: float) -> void:
 		p.CoxaD = Vector3(0.22, 0.3, -0.08) # perna de trás esticada
 		p.CanelaD = Vector3(0.04, 0, 0)
 		p.PeD = Vector3(0.0, -0.2, 0)
-		hip = Vector3(0, -0.06, -0.05)
+		hip = Vector3(-HIP_SHIFT, -0.06, -0.05) # quadril puxado para o lado do taco: a cabeça fica em cima dele
 		if _stick and is_instance_valid(_stick):
 			hands.D = [to_local(_stick.global_transform * Vector3(0, GRIP, 0)), Vector3(-0.3, 1.0, -1.2)]
 			hands.E = [to_local(_bridge), Vector3(1.0, 0.6, 0.0)]
