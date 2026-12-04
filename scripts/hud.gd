@@ -10,6 +10,7 @@ extends Control
 
 const Widgets := preload("res://scripts/widgets.gd")
 const Kit := preload("res://scripts/ui_kit.gd")
+const Placar := preload("res://scripts/placar.gd")
 const INK := Kit.INK
 ## Opções de janela que significam "voltar": o O do controle e o voltar do Android apertam elas.
 const BACK_WORDS := ["Voltar", "Cancelar", "Agora não", "Continuar", "Sair da sala", "Fico", "Menu principal", "Foi mal"]
@@ -22,7 +23,10 @@ signal pause_pressed
 signal camera_pressed
 signal cheat_pressed
 
-var info: Label
+var info: Label ## Texto solto do topo (só fora da partida: fichas no bar). Na partida quem fala é o placar.
+var placar: Placar ## Placar da partida no topo (duelo ou desafio).
+var _callout: PanelContainer ## Aviso no rodapé (bola na mão).
+var _callout_label: Label
 var hint: Label ## Dica de botões (do controle ou do toque) no rodapé.
 var pad_mode := false ## Último toque veio do controle: menus ganham foco para o D-pad.
 var power_bar: Widgets.PowerBar
@@ -59,6 +63,20 @@ func _ready() -> void:
 	info.add_theme_color_override("font_outline_color", INK)
 	info.add_theme_constant_override("outline_size", 10)
 	add_child(info)
+
+	placar = Placar.new()
+	_place(placar, Vector4(0.5, 0, 0.5, 0), Vector4(-430, 12, 430, 200))
+
+	_callout = PanelContainer.new()
+	var cs := Kit.box(Kit.YELLOW, 18, 4, 5)
+	cs.content_margin_left = 22
+	cs.content_margin_right = 22
+	_callout.add_theme_stylebox_override("panel", cs)
+	_callout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_callout_label = Kit.text(_callout, "", 22, INK, true)
+	_callout_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_callout, Vector4(0.5, 1, 0.5, 1), Vector4(-300, -118, 300, -62))
+	_callout.visible = false
 
 	hint = Label.new()
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -110,9 +128,19 @@ func _place(node: Control, anchors: Vector4, offsets: Vector4) -> void:
 func show_match(on: bool) -> void:
 	_pause_button.visible = on
 	cam_button.visible = on
+	placar.visible = on
+	if on:
+		info.text = ""
 	if not on:
+		placar.clear()
+		callout("")
 		show_aim_controls(false)
 		show_cheat(false, false)
+
+## Aviso amarelo no rodapé ("" esconde).
+func callout(text: String) -> void:
+	_callout_label.text = text
+	_callout.visible = text != ""
 
 ## Botão de trapacear e o olho do adversário (o main liga a cada quadro, conforme a vez).
 func show_cheat(button: bool, watch: bool) -> void:

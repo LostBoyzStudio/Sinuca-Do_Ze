@@ -544,7 +544,7 @@ func _next_turn() -> void:
 		return
 	state = State.PLACE if rules and rules.ball_in_hand else State.AIM
 	if state == State.PLACE:
-		hud.info.text += "\nBola na mão: toque na mesa para posicionar a branca"
+		hud.callout("BOLA NA MÃO  •  toque na mesa para pôr a branca")
 	view.placing = state == State.PLACE
 	hud.show_aim_controls(true)
 	if randf() < 0.35:
@@ -572,23 +572,69 @@ func _opponent() -> String:
 			return run.duelist()
 	return "O Boneco"
 
+## Placar no topo: duelo (1 contra 1) ou desafio (limpar a mesa). Chamado a cada vez e a cada bola que cai.
 func _update_info() -> void:
-	var lines: Array = []
-	if mode == Mode.RUN:
-		var names: Array = []
-		for id in run.perks:
-			names.append("%s x%d" % [run.campaign.perk(id).nome, run.perk(id)])
-		var shots := "" if run.is_duel() else "  |  Tacadas %d" % run.shots
-		lines.append("%s  •  Andar %d/%d%s  |  Vidas %d%s" % [run.world().nome, run.floor_num, run.floor_count(), shots,
-			run.lives, _world_hint()])
-		if not names.is_empty():
-			lines.append(", ".join(names))
-	if rules:
-		var kinds := ["mesa aberta", "lisas", "listradas"]
-		var whose := "Sua vez" if rules.turn == me else "Vez de " + _opponent()
-		lines.append("%s%s  |  Você: %s  |  %s: %s" % ["FALTA! " if rules.foul else "", whose,
-			kinds[rules.group[me]], _opponent(), kinds[rules.group[1 - me]]])
-	hud.info.text = "\n".join(lines)
+	if state != State.PLACE:
+		hud.callout("")
+	if table == null:
+		return
+	var tags := _info_tags()
+	if rules == null: # desafio do roguelite: limpar a mesa
+		var w := run.world()
+		var balls: Array = []
+		for b in table.balls:
+			if b.num != 0:
+				balls.append([b.num, b.alive])
+		hud.placar.desafio({"icon": w.icone, "color": w.cor, "world": w.nome,
+			"floor": "Andar %d/%d" % [run.floor_num, run.floor_count()], "lives": run.lives,
+			"shots": run.shots, "balls": balls, "tags": tags})
+		return
+	var potted: Array = []
+	for b in table.balls:
+		if not b.alive and b.num != 0:
+			potted.append(b.num)
+	var sub := "PARTIDA LIVRE"
+	match mode:
+		Mode.RUN:
+			sub = "ANDAR %d/%d" % [run.floor_num, run.floor_count()]
+			tags.push_front({"icon": "heart", "text": "x%d" % run.lives})
+		Mode.NET:
+			sub = "ONLINE"
+		_:
+			if bet > 0:
+				sub = "VALENDO R$ %d" % bet
+	var rival_color: Color = view.rival.camisa if view.rival else Kit.RED
+	hud.placar.duelo({
+		"left": _side("Você", Kit.SKY, me, potted, "SUA VEZ"),
+		"right": _side(_opponent(), rival_color, 1 - me, potted, "VEZ DELE"),
+		"score": [_score(me, potted), _score(1 - me, potted)],
+		"sub": sub, "foul": rules.foul, "tags": tags})
+
+func _side(name: String, color: Color, player: int, potted: Array, turn_text: String) -> Dictionary:
+	return {"name": name, "color": color, "group": rules.group[player], "potted": potted,
+		"active": rules.turn == player, "turn_text": turn_text}
+
+## Bolas do grupo do jogador que já caíram (mesa aberta = 0).
+func _score(player: int, potted: Array) -> int:
+	match rules.group[player]:
+		1: return potted.filter(func(n): return n < 8).size()
+		2: return potted.filter(func(n): return n > 8).size()
+	return 0
+
+## Etiquetas embaixo do placar: regra do mundo (vento/dica) e perks.
+func _info_tags() -> Array:
+	var tags: Array = []
+	if mode != Mode.RUN:
+		return tags
+	var hint := _world_hint().trim_prefix("  |  ")
+	if hint != "":
+		tags.append({"icon": run.world().icone, "color": run.world().cor, "text": hint})
+	for id in run.perks:
+		var p := run.campaign.perk(id)
+		var n := run.perk(id)
+		tags.append({"icon": p.icone, "color": p.mundo.cor if p.mundo else Kit.PURPLE,
+			"text": p.nome + (" x%d" % n if n > 1 else "")})
+	return tags
 
 ## Espera sem travar; devolve false se a partida acabou (ou o jogador saiu) nesse meio-tempo.
 func _wait(seconds: float) -> bool:
@@ -790,8 +836,12 @@ func _physics_process(delta: float) -> void:
 		return
 	table.step(delta)
 	view.sync(table, delta)
+	var fell := false
 	for e in table.events:
 		view.react(e)
+		fell = fell or e.t == "pot"
+	if fell:
+		_update_info() # a bolinha apaga no placar na hora em que cai
 	if mode == Mode.NET and not multiplayer.get_peers().is_empty():
 		_net_frame.rpc(table.snapshot())
 		if not table.events.is_empty():
