@@ -399,6 +399,8 @@ func build_balls(table: Table) -> void:
 		var striped := num > 8
 		var color := ball_color(num)
 		var node := Materiais.peca(self, _sphere(Table.R), Materiais.bola(COLORS[0] if striped else color), Vector3.ZERO)
+		# Contorno fino de desenho: separa a bola do pano em tela pequena (e casa com os bonecos).
+		node.material_override.next_pass = Toon.outline(0.0022)
 		if striped:
 			var band := CylinderMesh.new()
 			band.top_radius = Table.R * 1.012

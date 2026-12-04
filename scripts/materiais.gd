@@ -46,9 +46,16 @@ static func feltro(color: Color) -> StandardMaterial3D:
 	return m
 
 ## Bola de sinuca: resina lisa, brilho forte e reflexo do bar (verniz por cima).
+## Jogo primeiro, realismo depois: a luz "abraça" a bola (lambert wrap) e ela tem um brilho
+## próprio fraquinho da própria cor. Sem isso, o lado longe da luminária ficava cinza e a branca
+## parecia encardida (dava para confundir com bola colorida).
 static func bola(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 0.45
 	m.roughness = 0.18
 	m.clearcoat_enabled = true
 	m.clearcoat = 1.0
