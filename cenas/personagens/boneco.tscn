@@ -7,6 +7,7 @@ pele = Color(0.8510, 0.6275, 0.4000, 1)
 camisa = Color(0.7882, 0.5176, 0.2941, 1)
 calca = Color(0.5412, 0.3529, 0.1686, 1)
 cabelo = Color(0.8510, 0.6275, 0.4000, 1)
+penteado = 0
 distracao = 2
 aviso = 1.0
 tempo_olhando = Vector2(1, 2.2)

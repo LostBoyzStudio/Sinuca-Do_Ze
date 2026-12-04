@@ -41,7 +41,8 @@ Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e t
 | `run.gd` | Regra da corrida: lê a campanha (`dados/`), monta cada andar, aplica perks e física do mundo, salva o progresso |
 | `dados/*.tres` + `scripts/dados/` | Campanha, andares, mundos e perks como Resources (`Campanha`, `AndarDados`, `MundoDados`, `PerkDados`) |
 | `trapaca.gd` | Regra da trapaça: pegar/arrastar bola, caçapa na mão, flagra, multa e castigo |
-| `cenas/personagens/` + `personagens/personagem.gd` | Adversários em pé ao lado da mesa (base + variantes herdadas) e o "fiscal" da trapaça |
+| `cenas/personagens/` + `personagens/personagem.gd` | Adversários (base + variantes herdadas): comportamento, poses e cinemática inversa; o "fiscal" da trapaça e quem joga na vez do bot |
+| `personagens/corpo.gd` | Monta o corpo cartoon: esqueleto, malha com pele, rosto, chapéus, celular e copo |
 | `view.gd` | Mesa, bolas, taco, mira, câmeras (1ª pessoa / aberta / de cima) e reação aos eventos |
 | `toon.gd` | Fábrica de malhas cartoon: luz toon + contorno preto |
 | `worlds.gd` | Gerente de cenários: liga a cena do mundo, passa o céu e a luz para o bar, acha o lugar do adversário |
@@ -104,13 +105,23 @@ Vento e ladeira acima de ~0.25 podem fazer a bola não parar.
 **Perks** — `dados/perks/*.tres`: nome, texto, máximo, ícone e o mundo (opcional: só aparece até o mundo passar).
 O efeito é programado pelo `id`, então um id novo precisa de código (`run.gd` / `physics.gd`).
 
-**Personagens** — `cenas/personagens/personagem.tscn` é a base. Para um personagem novo,
-use **Nova Cena Herdada** a partir dela e ajuste no inspetor:
-- visual: pele, roupa, chapéu, bigode, óculos, barriga;
-- atenção: quanto tempo olha, quanto se distrai e o `aviso` (tempo virando a cabeça; menor = mais esperto);
+**Personagens** — `cenas/personagens/personagem.tscn` é a base. O corpo é montado por código
+(`scripts/personagens/corpo.gd`): esqueleto com 17 ossos e uma malha com pele, então cotovelo,
+joelho e coluna dobram redondo. Para um personagem novo, use **Nova Cena Herdada** a partir da base
+e ajuste no inspetor (o corpo se refaz na hora, no editor):
+- visual: pele, camisa, calça, sapato, cabelo e `penteado` (careca, curto, topete), chapéu e cor,
+  bigode, óculos, `barriga` (1 = normal) e `altura`;
+- atenção: quanto tempo olha, quanto se distrai, jeito de se distrair (celular, cerveja, TV) e o
+  `aviso` (tempo virando a cabeça; menor = mais esperto);
 - jogando: `passo` (velocidade andando em volta da mesa) e `debrucar` (quanto ele se inclina para tacar).
 
+As poses ficam no `personagem.gd`: cada estado diz o ângulo dos ossos, e os braços que seguram
+alguma coisa (taco, celular, copo, cintura) usam cinemática inversa. As mãos e os cotovelos
+nunca entram no corpo: eles são empurrados para fora pelo mesmo perfil de tronco usado na malha.
+
 Na vez do bot é o personagem quem joga: anda pela beira da mesa até atrás da branca, se debruça,
-pensa um pouco e taca; depois volta para o `LugarDoAdversario`.
+segura o taco com as duas mãos (ponte na mesa, cotovelo para cima), ensaia a tacada e taca;
+depois volta para o `LugarDoAdversario`. Ele comemora quando encaçapa (ou quando você erra) e põe
+a mão na testa quando faz falta.
 
 Depois escolha o personagem no campo `personagem` do andar. O adversário do clássico é o `boneco.tscn`.

@@ -657,19 +657,22 @@ func _bot_turn() -> void:
 		view.sync(table, 0.0)
 	var shot := Bot.choose(table, choices, level)
 	var walk := view.rival_go_shoot(table.ball(0).pos, shot.dir)
-	if not await _wait(walk + 0.3):
+	if not await _wait(walk + 0.35):
 		return
-	if view.rival:
-		view.rival.mirar(true)
-	view.show_aim(table, shot.dir, shot.power, 0)
-	if not await _wait(randf_range(1.3, 2.1)): # pensando na tacada
+	view.rival_aim(table, shot.dir, shot.power)
+	if not await _wait(0.6): # se ajeita na mesa
 		return
-	if view.rival:
-		view.rival.tacar()
-		if not await _wait(0.18): # o braço puxa antes de soltar
+	if view.rival: # ensaia a tacada (2 ou 3 vezes) e pensa um pouco
+		if not await _wait(view.waggle(randi_range(2, 3)) + randf_range(0.2, 0.6)):
 			return
+	elif not await _wait(randf_range(1.3, 2.1)):
+		return
 	_fire(shot.dir, shot.power, Vector2.ZERO)
-	if await _wait(0.8) and state == State.ROLLING:
+	if not await _wait(0.45):
+		return
+	if view.rival:
+		view.rival.soltar()
+	if await _wait(0.5) and state == State.ROLLING:
 		view.rival_go_home() # volta para o lugar enquanto as bolas rolam
 
 ## Coloca a branca alinhada atrás de uma bola alvo, na direção de uma caçapa.
@@ -854,7 +857,9 @@ func _after_shot() -> void:
 	if rules == null:
 		_after_run_shot()
 		return
+	var shooter: int = rules.turn
 	rules.resolve(targets, table.first_hit, table.potted)
+	_react(shooter)
 	if rules.winner >= 0:
 		_match_over()
 		return
@@ -862,6 +867,19 @@ func _after_shot() -> void:
 		table.respot_cue()
 		view.sync(table, 0.0)
 	_next_turn()
+
+## O adversário reage à tacada: comemora a bola dele (ou a sua falta) e lamenta a falta dele.
+func _react(shooter: int) -> void:
+	if view.rival == null or mode == Mode.NET:
+		return
+	var balls := table.potted.filter(func(n): return n != 0).size()
+	if shooter != me:
+		if rules.foul:
+			view.rival.lamentar()
+		elif balls > 0:
+			view.rival.comemorar()
+	elif rules.foul:
+		view.rival.comemorar() # você errou: ele adora
 
 func _match_over() -> void:
 	view.rival_go_home()

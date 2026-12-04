@@ -51,6 +51,14 @@ var worlds: Worlds ## Cenários do roguelite (praia, arraial, lua).
 var rival: Node3D ## Adversário em pé ao lado da mesa (cenas/personagens/*.tscn), ou null.
 var spectating := false ## Vez do adversário: câmera do outro lado da mesa, olhando ele jogar.
 var _spectate_from := Vector2.ZERO ## Onde ele vai tacar (a câmera fica do lado oposto).
+var _bot_tip := 0.05 ## Distância da ponta do taco até a branca quando o adversário segura.
+## Pose de tacada do personagem (personagem.gd, debrucar ~1): a mão do taco fica GRIP_FWD à frente
+## dos pés e a mão da ponte BRIDGE_FROM_GRIP mais à frente, no taco.
+const GRIP_FWD := -0.05 ## A mão do taco fica do lado do quadril, um pouco atrás dos pés.
+const BRIDGE_FROM_GRIP := 0.75 ## A ponte fica perto da branca, com o braço esticado.
+const TIP_TO_GRIP := 0.973 ## Da ponta do taco até a mão (0.553 + 0.42).
+const SIDE_STEP := 0.16 ## Quanto ele fica ao lado da linha do taco.
+const MIN_STAND := 0.96 ## Distância mínima da branca até os pés (o taco precisa caber).
 ## Borda da madeira a partir do pano (a mesa é montada em _build_table).
 const RAIL_OUT := 0.15
 ## Retângulo em volta da mesa por onde o adversário anda: fora da madeira, com folga para a barriga
@@ -364,13 +372,47 @@ func _place_rival() -> void:
 ## Devolve quantos segundos leva para chegar (0 sem adversário).
 func rival_go_shoot(from: Vector2, dir: Vector2) -> float:
 	_fit_walk()
-	var stand := _stand_point(from, dir)
+	var exit := _stand_point(from, dir)
+	# Bola perto da borda: ele fica mais para trás, senão o taco não cabe entre ele e a bola.
+	var t := maxf(from.distance_to(exit), MIN_STAND)
+	# O taco corre do lado direito do corpo (junto do quadril), não pelo meio da barriga:
+	# ele fica um pouco à esquerda da linha da tacada.
+	var left := Vector2(dir.y, -dir.x).normalized()
+	var stand := from - dir.normalized() * t + left * SIDE_STEP
+	_bot_tip = t - GRIP_FWD - TIP_TO_GRIP
 	_spectate_from = stand
 	spectating = true
 	if rival == null:
 		return 0.0
 	var at := _on_floor(rival.global_position)
-	return rival.andar(_path(_route(at, stand)), to_global(Vector3(from.x, 0, from.y)))
+	var points := _path(_route(at, exit))
+	points.append(_path(PackedVector2Array([stand]))[0])
+	var ahead := stand + dir.normalized() * 2.0 # de frente para a linha do taco (paralelo a ela)
+	return rival.andar(points, to_global(Vector3(ahead.x, 0, ahead.y)))
+
+## Debruçado atrás da branca: o taco vai para as mãos dele (a ponta perto da bola) e ele segura.
+## Sem adversário na tela é a mira normal.
+func rival_aim(table: Table, dir: Vector2, power: float) -> void:
+	show_aim(table, dir, power, 0)
+	if rival == null:
+		return
+	var from: Vector2 = table.ball(0).pos
+	var axis := Vector3(dir.x, -0.1, dir.y).normalized()
+	var tip := Vector3(from.x, Table.R, from.y) - Vector3(dir.x, 0, dir.y) * _bot_tip
+	_stick.basis = _along(axis)
+	_stick.position = tip - axis * 0.553 # 0.553 = do meio do taco até a ponta
+	var bridge: Vector3 = _stick.position + axis * (rival.GRIP + BRIDGE_FROM_GRIP) + Vector3(0, -0.035, 0)
+	rival.segurar(_stick, to_global(bridge))
+
+## Ensaio da tacada: o taco vai e volta algumas vezes (a mão dele vai junto). Devolve a duração.
+func waggle(times: int) -> float:
+	var axis := _stick.basis.y
+	var rest := _stick.position
+	var tw := create_tween()
+	for i in times:
+		tw.tween_property(_stick, "position", rest - axis * 0.11, 0.38).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(_stick, "position", rest, 0.3).set_trans(Tween.TRANS_SINE)
+	return times * 0.68
 
 ## Volta para o lugar dele (o marcador do cenário).
 func rival_go_home() -> void:
@@ -571,10 +613,12 @@ func _camera_target(delta: float) -> Transform3D:
 		_fov = 55.0
 	elif spectating and not placing:
 		# Do outro lado da mesa, olhando o adversário de frente enquanto ele mira e taca.
+		# A luminária (camada do teto) ficaria bem na frente do rosto dele: some só nessa vista.
+		camera.cull_mask = all_layers & ~(1 << (Bar.CEILING_LAYER - 1))
 		var opposite := -_spectate_from.normalized()
-		eye = Vector3(opposite.x * 2.1, 1.25, opposite.y * 1.7)
-		look = Vector3(_spectate_from.x * 0.35, 0.05, _spectate_from.y * 0.35)
-		_fov = 52.0
+		eye = Vector3(opposite.x * 2.0, 0.95, opposite.y * 1.6)
+		look = Vector3(_spectate_from.x * 0.55, 0.2, _spectate_from.y * 0.55)
+		_fov = 50.0
 	elif placing or cam_mode != Cam.FIRST:
 		# Luminária e bandeirinhas (camada 2) sumiriam na frente da mesa vista de cima.
 		camera.cull_mask = all_layers & ~(1 << (Bar.CEILING_LAYER - 1))
@@ -653,7 +697,7 @@ func strike() -> float:
 		tw.tween_callback(func(): _stick.visible = false)
 		return COCK
 	var tip_gap := _stick.position.distance_to(Vector3(_aim_from.x, _stick.position.y, _aim_from.y)) - 0.555
-	tw.tween_property(_stick, "position", _stick.position + dir * tip_gap, 0.06)
+	tw.tween_property(_stick, "position", _stick.position + dir * tip_gap, clampf(0.06 + tip_gap * 0.12, 0.06, 0.16))
 	if _built == "ouro" and fx:
 		tw.tween_callback(func():
 			fx.burst(Vector3(_aim_from.x, Table.R, _aim_from.y), Color("ffd60a"), 28, 1.0, 0.035)
