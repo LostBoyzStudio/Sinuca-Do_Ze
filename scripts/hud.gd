@@ -37,6 +37,8 @@ var cam_button: Button
 var cheat_button: Button ## Trapacear / Pronto (só contra adversário com personagem).
 var catch_button: Button ## PEGA LADRÃO! (o adversário malandro mexeu numa bola).
 var eye: Widgets.Eye ## Para onde o adversário está olhando.
+var _balao: Kit.Balao ## Pitaco de quem está no bar (say()).
+var _say_tween: Tween
 var _pause_button: Button
 var _shade: ColorRect ## Escurece o jogo atrás da janela (e segura os toques).
 var _center: CenterContainer
@@ -111,6 +113,10 @@ func _ready() -> void:
 	catch_button.visible = false
 	eye = Widgets.Eye.new()
 	_place(eye, Vector4(1, 0, 1, 0), Vector4(-150, 96, -20, 226))
+	_balao = Kit.Balao.new()
+	_place(_balao, Vector4(1, 0, 1, 0), Vector4(-440, 236, -100, 236))
+	_balao.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_balao.visible = false
 
 	_build_page_layer()
 	_build_popup_layer()
@@ -143,6 +149,27 @@ func show_match(on: bool) -> void:
 		show_aim_controls(false)
 		show_cheat(false, false)
 		catch_button.visible = false
+		_balao.visible = false
+
+## Pitaco: balão de fala embaixo do olho do adversário. Some sozinho (frase longa fica mais tempo).
+func say(who: String, line: String) -> void:
+	if line == "":
+		return
+	_balao.who.text = who
+	_balao.line.text = line
+	_balao.visible = true
+	_balao.reset_size()
+	_balao.pivot_offset = Vector2(_balao.size.x * _balao.tail_x, 0)
+	if _say_tween:
+		_say_tween.kill()
+	_balao.scale = Vector2(0.6, 0.6)
+	_balao.modulate.a = 0.0
+	_say_tween = create_tween()
+	_say_tween.tween_property(_balao, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_say_tween.parallel().tween_property(_balao, "modulate:a", 1.0, 0.12)
+	_say_tween.tween_interval(2.2 + line.length() * 0.04)
+	_say_tween.tween_property(_balao, "modulate:a", 0.0, 0.3)
+	_say_tween.tween_callback(func(): _balao.visible = false)
 
 ## Aviso amarelo no rodapé ("" esconde).
 func callout(text: String) -> void:

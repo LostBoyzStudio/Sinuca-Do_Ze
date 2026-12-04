@@ -44,6 +44,8 @@ var _pad_peak := 0.0 ## Força máxima do R2 nesta puxada (soltar taca com ela).
 var _pad_cancel := false ## O apertado no meio da puxada: espera soltar o gatilho sem tacar.
 var _last_power := 0.55 ## X sem puxar o R2 repete a força da última tacada.
 var rival_skin := "classico" ## Taco do adversário (bot ou amigo): sorteado a cada partida, nunca igual ao seu.
+## O que o pessoal do bar fala depois das tacadas (editável em dados/pitacos.tres).
+var pitacos: PitacosDados = load("res://dados/pitacos.tres")
 var view: View
 var lobby: Lobby
 var hud: Hud
@@ -921,6 +923,7 @@ func _after_shot() -> void:
 	var shooter: int = rules.turn
 	rules.resolve(targets, table.first_hit, table.potted)
 	_react(shooter)
+	_duel_pitaco(shooter)
 	if rules.winner >= 0:
 		_match_over()
 		return
@@ -933,6 +936,40 @@ func _after_shot() -> void:
 		table.respot_cue()
 		view.sync(table, 0.0)
 	_next_turn()
+
+## Pitaco do adversário: provoca quando você joga, se gaba ou se desculpa quando é ele.
+func _duel_pitaco(shooter: int) -> void:
+	if mode == Mode.NET or pitacos == null or rules.winner >= 0:
+		return
+	var balls := table.potted.filter(func(n): return n != 0).size()
+	var situation: String
+	if shooter == me:
+		if table.potted.has(0):
+			situation = "voce_bebeu"
+		elif rules.foul:
+			situation = "voce_falta"
+		else:
+			situation = "voce_combo" if balls >= 2 else ("voce_acertou" if balls == 1 else "voce_errou")
+	elif rules.foul:
+		situation = "ele_falta"
+	else:
+		situation = "ele_acertou" if balls > 0 else "ele_errou"
+	hud.say(_opponent(), pitacos.pick(situation))
+
+## Pitaco do Zé nos desafios (sem adversário): ele assiste do balcão.
+func _run_pitaco(result: String, objects: int) -> void:
+	if pitacos == null or result != "continua":
+		return
+	var situation := "ze_errou"
+	if table.potted.has(0):
+		situation = "ze_bebeu"
+	elif objects >= 2:
+		situation = "ze_combo"
+	elif run.shots == 1:
+		situation = "ze_ultima"
+	elif objects == 1:
+		situation = "ze_acertou"
+	hud.say("Zé, do balcão", pitacos.pick(situation))
 
 ## O adversário reage à tacada: comemora a bola dele (ou a sua falta) e lamenta a falta dele.
 func _react(shooter: int) -> void:
@@ -987,6 +1024,7 @@ func _after_run_shot() -> void:
 		view.announce("COMBO x%d!" % objects, Color("4cc9f0"))
 	for i in run.notes.size(): # Água de Coco, Caçapa Coringa...
 		get_tree().create_timer(0.6 * (i + 1)).timeout.connect(view.announce.bind(run.notes[i], Color("ffd60a")))
+	_run_pitaco(result, objects)
 	match result:
 		"continua":
 			_next_turn()

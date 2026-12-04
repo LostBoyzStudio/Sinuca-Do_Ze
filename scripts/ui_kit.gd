@@ -747,7 +747,7 @@ class Placa extends StyleBox:
 			var y := area.position.y + rng.randf() * area.size.y
 			var x0 := area.position.x + rng.randf() * area.size.x * 0.4
 			var x1 := minf(area.end.x, x0 + area.size.x * rng.randf_range(0.3, 0.9))
-			var tone := Color(1, 1, 1, 0.03) if (rng.randf() < 0.5) == light else Color(0, 0, 0, 0.035)
+			var tone := Color(1, 1, 1, 0.025) if (rng.randf() < 0.5) == light else Color(0, 0, 0, 0.022)
 			RenderingServer.canvas_item_add_line(item, Vector2(x0, y), Vector2(x1, y), tone, rng.randf_range(3.0, 7.0), true)
 
 ## Botão com letra de placa: o texto ganha a sombra projetada do letreiro pintado, que o Button
@@ -788,6 +788,42 @@ class SignButton extends Button:
 			DRAW_DISABLED: return "disabled"
 			DRAW_HOVER_PRESSED: return "hover_pressed"
 		return "normal"
+
+## Balão de fala pintado (os pitacos do boteco): placa creme com o nome de quem fala em letra
+## cursiva e o rabinho saindo da borda de cima, apontando para a pessoa.
+class Balao extends PanelContainer:
+	const KIT := preload("res://scripts/ui_kit.gd")
+	var tail_x := 0.82 ## Onde sai o rabinho, na borda de cima (0 = esquerda, 1 = direita).
+	var who: Label
+	var line: Label
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var s := KIT.placa(KIT.CREAM, 16, KIT.RED, 6.0, 4)
+		s.gap = 4
+		s.strokes = false # pincelada atrás de texto parece rasura
+		s.content_margin_left = 22
+		s.content_margin_right = 22
+		s.content_margin_top = 12
+		s.content_margin_bottom = 16
+		add_theme_stylebox_override("panel", s)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", -2)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(v)
+		who = KIT.text(v, "", 20, KIT.RED, true)
+		who.add_theme_font_override("font", KIT.script_font())
+		line = KIT.text(v, "", 22, KIT.INK, true)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size.x = 250
+
+	func _draw() -> void:
+		var x := size.x * tail_x
+		var tip := Vector2(x + 12, -20)
+		var fill := PackedVector2Array([Vector2(x - 14, 5), tip, Vector2(x + 16, 5)])
+		draw_colored_polygon(fill, KIT.CREAM)
+		draw_line(Vector2(x - 14, 3), tip, KIT.INK, 4, true)
+		draw_line(tip, Vector2(x + 16, 3), KIT.INK, 4, true)
 
 ## Letreiro do jogo (tela inicial): placa de fachada pintada à mão, pendurada por duas correntes
 ## e balançando de leve. Nome em letra cursiva com sombra projetada, faixa creme embaixo e a bola 8.
