@@ -19,8 +19,13 @@ Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e t
 
 ## Modos
 - **Clássico:** Bola 8 casual contra bot (3 níveis). Falta dá bola na mão.
-- **Roguelite:** 8 andares. Limpe a mesa antes de acabarem as tacadas, escolha 1 de 3 perks,
+- **Roguelite:** 8 andares em 4 mundos. Limpe a mesa antes de acabarem as tacadas, escolha 1 de 3 perks,
   enfrente chefes nos andares 4 e 8. O giz ganho compra melhorias permanentes na Oficina.
+  - **Buteco do Zé** (1-2): a mesa de casa, sem surpresa.
+  - **Barraca de Praia** (3-4): o vento empurra as bolas que rolam e muda a cada tacada (olhe a biruta e as setas no pano).
+  - **Arraial Junino** (5-6): mesa torta, a bola desce a ladeira para um canto.
+  - **A Lua** (7-8): gravidade baixa, a bola desliza longe e a tabela devolve mais.
+  - Perks de mundo: Óculos de Sol, Água de Coco, Nível de Pedreiro, Quentão, Bota de Astronauta e Caçapa Coringa.
 
 ## Arquitetura
 | Arquivo | Responsabilidade |
@@ -31,6 +36,7 @@ Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e t
 | `run.gd` | Corrida, perks, chefes, duelos contra bots (andares pares) e progresso salvo |
 | `view.gd` | Mesa, bolas, taco, mira, câmeras (1ª pessoa / aberta / de cima) e reação aos eventos |
 | `toon.gd` | Fábrica de malhas cartoon: luz toon + contorno preto |
+| `worlds.gd` | Cenários dos mundos do roguelite (praia, arraial, lua): adereços, céu, luz, biruta e animações |
 | `bar.gd` | O buteco: ambiente, móveis, placas, luzes e clima (clássico / roguelite / chefe) |
 | `sfx.gd` | Trechos das gravações de `fx/` (tacada, choque, caçapa, triângulo, giz) + sons sintetizados |
 | `fx.gd` | Efeitos especiais do roguelite: brilhos, ondas de choque, textos de impacto, confete |

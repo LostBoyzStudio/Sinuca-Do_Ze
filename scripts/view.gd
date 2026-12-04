@@ -8,6 +8,7 @@ const Toon := preload("res://scripts/toon.gd")
 const Bar := preload("res://scripts/bar.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const Worlds := preload("res://scripts/worlds.gd")
 const COLORS := [Color("fffbea"), Color("ffc300"), Color("1b5fe6"), Color("ef233c"), Color("8e2de2"),
 	Color("ff7b00"), Color("13a34a"), Color("9b2226"), Color("161616")]
 
@@ -46,6 +47,13 @@ var _trauma := 0.0
 var _orbit_angle := 0.0
 var _drunk := 0.0 ## 0 sóbrio .. 1 "modo impossível": balança a câmera, borra e fecha os olhos.
 var _vignette: ShaderMaterial
+var worlds: Worlds ## Cenários do roguelite (praia, arraial, lua).
+var _felt: MeshInstance3D
+var _cushions: Array[MeshInstance3D] = []
+var _woods: Array[MeshInstance3D] = []
+var _arrows: Array[MeshInstance3D] = [] ## Setas no pano: para onde o vento/ladeira puxa.
+var _flow := Vector2.ZERO
+var _flow_t := 0.0
 const VIGNETTE := """
 shader_type canvas_item;
 uniform float amount = 0.0;
@@ -64,6 +72,10 @@ func _ready() -> void:
 		add_child(fx)
 		sfx = Sfx.new()
 		add_child(sfx)
+		worlds = Worlds.new()
+		worlds.bar = bar
+		worlds.fx = fx
+		add_child(worlds)
 	camera = Camera3D.new()
 	camera.near = 0.02
 	camera.attributes = CameraAttributesPractical.new()
@@ -101,18 +113,19 @@ func _build_table() -> void:
 	var w := Table.HALF_W * 2.0
 	var h := Table.HALF_H * 2.0
 	var wood := Color("9c5a2b")
-	Toon.box(self, Vector3(w + 0.3, 0.12, h + 0.3), Vector3(0, -0.07, 0), wood, 0.012)
+	_woods.append(Toon.box(self, Vector3(w + 0.3, 0.12, h + 0.3), Vector3(0, -0.07, 0), wood, 0.012))
 	Toon.box(self, Vector3(w + 0.1, 0.12, h + 0.1), Vector3(0, -0.19, 0), Color("6f3b18"), 0.01)
 	var felt := Toon.box(self, Vector3(w, 0.05, h), Vector3(0, -0.025, 0), Color("0e7d45"), 0.0)
 	felt.material_override.roughness = 1.0
+	_felt = felt
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			Toon.box(self, Vector3(0.16, 0.62, 0.16), Vector3(sx * 1.15, -0.5, sz * 0.5), Color("5e3417"), 0.012)
 	var cushion := Color("0b6a3a")
 	for side in [-1.0, 1.0]:
 		for half in [-1.0, 1.0]:
-			Toon.box(self, Vector3(Table.HALF_W - 0.16, 0.06, 0.07), Vector3(half * Table.HALF_W * 0.5, 0.02, side * (Table.HALF_H + 0.036)), cushion, 0.004)
-		Toon.box(self, Vector3(0.07, 0.06, h - 0.2), Vector3(side * (Table.HALF_W + 0.036), 0.02, 0), cushion, 0.004)
+			_cushions.append(Toon.box(self, Vector3(Table.HALF_W - 0.16, 0.06, 0.07), Vector3(half * Table.HALF_W * 0.5, 0.02, side * (Table.HALF_H + 0.036)), cushion, 0.004))
+		_cushions.append(Toon.box(self, Vector3(0.07, 0.06, h - 0.2), Vector3(side * (Table.HALF_W + 0.036), 0.02, 0), cushion, 0.004))
 	# Diamantes de marcação nas bordas
 	for k in [-3, -2, -1, 1, 2, 3]:
 		for side in [-1.0, 1.0]:
@@ -271,7 +284,10 @@ func build_balls(table: Table) -> void:
 			label.position = Vector3(0, Table.R * 1.3, 0)
 			node.add_child(label)
 		if num == 0 and fx: # no roguelite sempre; fora dele só na tacada do Taco de Ouro (ver sync)
-			_trail = fx.trail(node, (Color("c77dff") if mood == 1 else Color("ff4d4d")) if fancy else Color("ffd60a"))
+			var trail_color := (Color("c77dff") if mood == 1 else Color("ff4d4d")) if fancy else Color("ffd60a")
+			if table.kick > 0.0:
+				trail_color = Color("ff7b00") # Quentão: rastro de fogo
+			_trail = fx.trail(node, trail_color)
 			if table.blast > 0.0: # Giz Explosivo: a branca fica em brasa
 				var mat: StandardMaterial3D = node.material_override
 				mat.emission_enabled = true
@@ -281,6 +297,12 @@ func build_balls(table: Table) -> void:
 	if fancy and table.magnet > 0.0:
 		for p in table.pockets():
 			_extras.append(fx.swirl(Vector3(p.x, 0.01, p.y), Color("4cc9f0")))
+	# Caçapa Coringa: a dourada brilha (as outras voltam ao preto).
+	for i in _pockets.size():
+		(_pockets[i].material_override as StandardMaterial3D).albedo_color = Color("ffd60a") if i == table.golden else Color("0a0608")
+	if fx and table.golden >= 0:
+		var gp: Vector2 = table.pockets()[table.golden]
+		_extras.append(fx.swirl(Vector3(gp.x, 0.01, gp.y), Color("ffd60a")))
 	sync(table, 0.0)
 
 func _sphere(radius: float) -> SphereMesh:
@@ -292,6 +314,69 @@ func _sphere(radius: float) -> SphereMesh:
 func set_mood(value: int) -> void:
 	mood = value
 	bar.set_mood(value)
+	if value == 0:
+		set_world("buteco") # clássico, rede e menus: sempre no bar
+
+## Troca o cenário e as cores da mesa (worlds.gd). second = 2º andar do mundo.
+func set_world(id: String, second := false) -> void:
+	if worlds == null:
+		return
+	worlds.show_world(id, second)
+	var colors: Array = Worlds.TABLE.get(id, Worlds.TABLE.buteco)
+	_felt.material_override.albedo_color = colors[0]
+	for c in _cushions:
+		c.material_override.albedo_color = colors[1]
+	for w in _woods:
+		w.material_override.albedo_color = colors[2]
+	if id == "buteco":
+		show_flow(Vector2.ZERO)
+
+## Setas no pano mostrando para onde vento + ladeira puxam as bolas (zero = some).
+## O tamanho e a opacidade crescem com a força; elas deslizam no sentido do puxão.
+func show_flow(pull: Vector2) -> void:
+	_flow = pull
+	if worlds:
+		worlds.set_wind(pull)
+	if _arrows.is_empty() and pull != Vector2.ZERO:
+		for i in 15:
+			var arrow := MeshInstance3D.new()
+			var tri := PrismMesh.new()
+			tri.size = Vector3(0.12, 0.14, 0.002)
+			arrow.mesh = tri
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color = Color(1, 1, 1, 0.3)
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			arrow.material_override = m
+			arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(arrow)
+			_arrows.append(arrow)
+	for arrow in _arrows:
+		arrow.visible = pull != Vector2.ZERO
+
+func _move_arrows(delta: float) -> void:
+	if _flow == Vector2.ZERO or _arrows.is_empty():
+		return
+	_flow_t = fmod(_flow_t + delta * 0.25, 1.0)
+	var dir := _flow.normalized()
+	var strength := clampf(_flow.length() / 0.2, 0.3, 1.0)
+	# Deitar o prisma (girar -90° no X) põe a ponta em -Z; girar no Y leva -Z até (dir.x, dir.y).
+	var yaw := atan2(-dir.x, -dir.y)
+	for i in _arrows.size():
+		var col := i % 5
+		var row := i / 5
+		# grade 5x3 que desliza no sentido do puxão e dá a volta dentro do pano
+		var base := Vector2(lerpf(-0.95, 0.95, col / 4.0), lerpf(-0.42, 0.42, row / 2.0))
+		var p := base + dir * _flow_t * 0.48
+		p.x = wrapf(p.x, -1.15, 1.15)
+		p.y = wrapf(p.y, -0.55, 0.55)
+		var arrow := _arrows[i]
+		arrow.position = Vector3(p.x, 0.002, p.y)
+		# prisma deitado: a ponta (+Y do prisma) aponta para "dir" no plano da mesa
+		arrow.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
+		arrow.scale = Vector3.ONE * (0.7 + strength * 0.5)
+		(arrow.material_override as StandardMaterial3D).albedo_color.a = 0.12 + strength * 0.22
 
 # ---------- Por quadro ----------
 
@@ -316,6 +401,7 @@ func sync(table: Table, delta: float) -> void:
 		_trail.emitting = table.ball(0).alive and table.ball(0).vel.length() > 0.3 and (mood > 0 or _built == "ouro")
 
 func _process(delta: float) -> void:
+	_move_arrows(delta)
 	var target := _camera_target(delta)
 	# Sentado, a câmera segue o olhar quase na hora; nas transições ela "caminha" devagar.
 	var speed := 25.0 if seated and _view.origin.distance_to(seat.origin) < 0.1 else 5.0
@@ -532,6 +618,10 @@ func react(e: Dictionary) -> void:
 				fx.burst(p, color, 30, 1.4, 0.06)
 				fx.popup("BRANCA!" if cue else "+1", p + Vector3(0, 0.1, 0), color)
 				fx.flash(color, 0.12)
+		"golden":
+			sfx.play("magic", 0.7)
+			fx.burst(p, Color("ffd60a"), 40, 1.6, 0.07)
+			fx.popup("CORINGA!", p + Vector3(0, 0.15, 0), Color("ffd60a"), 1.2)
 		"blast":
 			sfx.play("boom", 1.0)
 			fx.shockwave(p, Color("ff7b00"), 0.7)

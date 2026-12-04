@@ -254,7 +254,10 @@ func show_run() -> void:
 	var ups: Array = []
 	for id in Run.UPGRADES:
 		ups.append({"name": Run.UPGRADES[id].name, "level": run.up(id), "max": Run.UPGRADES[id].max})
-	Menus.run(hud, {"pocket": _pocket(), "lives": 1 + run.up("vida"), "ups": ups}, {
+	var worlds: Array = []
+	for id in Run.WORLD_ORDER:
+		worlds.append({"id": id, "name": Run.WORLDS[id].name, "short": Run.WORLDS[id].short})
+	Menus.run(hud, {"pocket": _pocket(), "lives": 1 + run.up("vida"), "ups": ups, "worlds": worlds}, {
 		"back": show_title,
 		"start": start_run,
 		"shop": show_shop.bind(show_run),
@@ -464,16 +467,23 @@ func _start_floor() -> void:
 	rules = Rules.new() if run.is_duel() else null
 	level = run.bot_level()
 	view.set_mood(2 if run.boss() != "" else 1)
+	view.set_world(run.world(), run.floor_num % 2 == 0)
 	_begin_table()
-	var intro := ""
-	if run.is_duel():
-		intro = "Duelo contra %s\nEncaçape suas bolas e a 8 antes dele" % run.duelist()
+	var world: Dictionary = Run.WORLDS[run.world()]
+	var style: Dictionary = Menus.WORLD_STYLE[run.world()]
+	var lines: Array = []
+	if run.new_world(): # chegou num mundo novo: apresenta a regra dele
+		lines.append(world.rule)
 	if run.boss() != "":
-		intro = "CHEFE: %s\n%s" % [run.boss(), intro]
-	if intro != "":
-		_menu("ANDAR %d\n%s" % [run.floor_num, intro], [["Encarar", _next_turn]], Kit.PURPLE)
-	else:
+		lines.append("CHEFE: " + run.boss())
+	if run.is_duel():
+		lines.append("Duelo contra %s: encaçape suas bolas e a 8 antes dele." % run.duelist())
+	if lines.is_empty():
 		_next_turn()
+		return
+	var head := ("MUNDO %d: %s" % [Run.WORLD_ORDER.find(run.world()) + 1, world.name.to_upper()]) if run.new_world() \
+		else "ANDAR %d" % run.floor_num
+	_menu("%s\n%s" % [head, "\n\n".join(lines)], [["Encarar", _next_turn]], style.color)
 
 func _begin_table() -> void:
 	view.preview_skin("")
@@ -496,6 +506,9 @@ func _next_turn() -> void:
 	power = 0.0
 	if mode == Mode.NET and multiplayer.is_server():
 		_net_turn.rpc(table.state(), rules.to_array())
+	if mode == Mode.RUN: # praia: o vento muda a cada vez; setas no pano mostram vento + ladeira
+		run.shuffle_wind(table)
+		view.show_flow(table.wind + table.tilt)
 	view.wear(rival_skin if rules and rules.turn != me else wallet.skin)
 	_update_info()
 	if rules and rules.turn != me:
@@ -520,6 +533,18 @@ func _next_turn() -> void:
 			break
 	_refresh_aim()
 
+## Lembrete curto da regra do mundo no topo da tela.
+func _world_hint() -> String:
+	match run.world():
+		"praia":
+			var w := table.wind.length()
+			return "  |  Vento %s" % ("forte" if w > 0.15 else ("médio" if w > 0.08 else "fraco"))
+		"arraial":
+			return "  |  Mesa torta"
+		"lua":
+			return "  |  Gravidade baixa"
+	return ""
+
 func _opponent() -> String:
 	match mode:
 		Mode.NET:
@@ -535,7 +560,8 @@ func _update_info() -> void:
 		for id in run.perks:
 			names.append("%s x%d" % [Run.PERKS[id].name, run.perk(id)])
 		var shots := "" if run.is_duel() else "  |  Tacadas %d" % run.shots
-		lines.append("Andar %d/%d%s  |  Vidas %d" % [run.floor_num, Run.FLOORS, shots, run.lives])
+		lines.append("%s  •  Andar %d/%d%s  |  Vidas %d%s" % [Run.WORLDS[run.world()].name, run.floor_num, Run.FLOORS, shots,
+			run.lives, _world_hint()])
 		if not names.is_empty():
 			lines.append(", ".join(names))
 	if rules:
@@ -789,6 +815,8 @@ func _after_run_shot() -> void:
 	var objects := table.potted.filter(func(n): return n != 0).size()
 	if objects >= 2:
 		view.announce("COMBO x%d!" % objects, Color("4cc9f0"))
+	for i in run.notes.size(): # Água de Coco, Caçapa Coringa...
+		get_tree().create_timer(0.6 * (i + 1)).timeout.connect(view.announce.bind(run.notes[i], Color("ffd60a")))
 	match result:
 		"continua":
 			_next_turn()
@@ -805,7 +833,7 @@ func _floor_cleared() -> void:
 		return
 	var offered: Array = []
 	for id in run.offer():
-		offered.append({"id": id, "name": Run.PERKS[id].name, "desc": Run.PERKS[id].desc})
+		offered.append({"id": id, "name": Run.PERKS[id].name, "desc": Run.PERKS[id].desc, "world": Run.PERKS[id].get("world", "")})
 	if offered.is_empty(): # todos os perks no máximo: só segue
 		_menu("ANDAR VENCIDO!\n+%d giz" % gained, [["Próximo andar", func():
 			run.floor_num += 1

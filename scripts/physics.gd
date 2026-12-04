@@ -17,6 +17,14 @@ var pocket_radius := 0.065
 var friction := 0.45
 var magnet := 0.0
 var blast := 0.0
+# Regras dos mundos do roguelite (valores neutros = mesa normal do bar).
+var wind := Vector2.ZERO ## Brisa da praia: aceleração constante nas bolas que estão rolando.
+var tilt := Vector2.ZERO ## Mesa torta do arraial: idem, a ladeira puxa as bolas que rolam.
+var bounce := RAIL_BOUNCE ## Quanto a tabela devolve (Lua: mais elástica).
+var cue_drag := 0.0 ## Bota de Astronauta: atrito extra só na branca.
+var kick := 0.0 ## Quentão: a branca empurra mais forte as bolas que acerta.
+var golden := -1 ## Caçapa Coringa: índice da caçapa dourada (-1 = nenhuma).
+var golden_pots := 0 ## Bolas que caíram na caçapa dourada nesta tacada.
 ## Efeito da branca: x = lado (+ direita), y = altura (+ em cima segue, - embaixo volta).
 var spin := Vector2.ZERO
 # Registro da tacada atual
@@ -43,6 +51,7 @@ func shoot(dir: Vector2, power: float, english := Vector2.ZERO) -> void:
 	first_hit = -1
 	potted = []
 	blast_used = false
+	golden_pots = 0
 	spin = english.limit_length(1.0)
 	ball(0).vel = dir.normalized() * clampf(power, 0.05, 1.0) * MAX_SPEED
 	events.append({"t": "cue", "pos": ball(0).pos, "power": power})
@@ -64,8 +73,12 @@ func _move(dt: float) -> void:
 		if not b.alive or b.vel == Vector2.ZERO:
 			continue
 		b.pos += b.vel * dt
+		# Vento e ladeira só empurram quem já rola (bola parada fica parada, senão a vez nunca acaba).
+		# O roguelite garante que essa força é menor que o atrito, então a bola sempre acaba parando.
+		b.vel += (wind + tilt) * dt
 		var speed: float = b.vel.length()
-		var new_speed := maxf(0.0, speed - (friction + speed * 0.25) * dt)
+		var drag := friction + (cue_drag if b.num == 0 else 0.0)
+		var new_speed := maxf(0.0, speed - (drag + speed * 0.25) * dt)
 		b.vel = b.vel * (new_speed / speed) if new_speed > 0.01 else Vector2.ZERO
 		if b.num == 0:
 			spin *= exp(-speed * dt * 0.4) # o efeito se gasta conforme a branca rola
@@ -91,22 +104,25 @@ func _move(dt: float) -> void:
 			if absf(b.pos[axis]) > limit:
 				b.pos[axis] = signf(b.pos[axis]) * limit
 				events.append({"t": "rail", "pos": b.pos, "speed": absf(b.vel[axis])})
-				b.vel = bank(b.vel, axis, spin.x if b.num == 0 else 0.0)
+				b.vel = bank(b.vel, axis, spin.x if b.num == 0 else 0.0, bounce)
 				if b.num == 0:
 					spin.x *= SIDE_KEEP
 
 ## Rebote na tabela. O efeito lateral empurra a bola para o lado do efeito
 ## (visto por quem tacou), proporcional à força com que ela bateu.
-static func bank(v: Vector2, axis: int, side: float) -> Vector2:
+static func bank(v: Vector2, axis: int, side: float, k := RAIL_BOUNCE) -> Vector2:
 	var right := v.rotated(PI * 0.5)
 	var push := absf(v[axis]) * side * SIDE_K
-	v[axis] *= -RAIL_BOUNCE
+	v[axis] *= -k
 	v[1 - axis] += signf(right[1 - axis]) * push
 	return v
 
 func _pot(b: Dictionary, pocket: Vector2) -> void:
 	b.alive = false
 	events.append({"t": "pot", "pos": b.pos, "num": b.num, "speed": b.vel.length(), "pocket": pocket})
+	if golden >= 0 and b.num != 0 and pockets()[golden].distance_to(pocket) < 0.001:
+		golden_pots += 1
+		events.append({"t": "golden", "pos": pocket})
 	b.vel = Vector2.ZERO
 	potted.append(b.num)
 
@@ -149,6 +165,9 @@ func _collide() -> void:
 			var impulse := n * rel * 0.975
 			a.vel -= impulse
 			b.vel += impulse
+			if kick > 0.0 and (a.num == 0) != (b.num == 0): # Quentão: a bola acertada sai mais forte
+				var other: Dictionary = b if a.num == 0 else a
+				other.vel += (n if a.num == 0 else -n) * rel * kick
 			a.pos += a.vel * back # devolve o tempo que voltamos, já com as velocidades novas
 			b.pos += b.vel * back
 			if first_hit == -1 and (a.num == 0 or b.num == 0):
@@ -201,7 +220,7 @@ func predict(dir: Vector2, english: Vector2, banks: int) -> Dictionary:
 		out.path.append(wall.to)
 		if wall.pocket:
 			return out
-		d = bank(d, wall.axis, side).normalized()
+		d = bank(d, wall.axis, side, bounce).normalized()
 		side *= SIDE_KEEP
 		pos = wall.to
 	return out

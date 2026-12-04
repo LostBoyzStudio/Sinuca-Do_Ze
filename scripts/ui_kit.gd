@@ -324,7 +324,62 @@ class Icon extends Control:
 			"screen": _screen()
 			"vinyl": _vinyl()
 			"wrench": _wrench()
+			"sun": _sun()
+			"palm": _palm()
+			"fire": _fire()
+			"moon": _moon()
+			"coco": _coco()
+			"level": _level()
+			"boot": _boot()
 		draw_set_transform(Vector2.ZERO)
+
+	func _sun() -> void:
+		var col := _c(Color("ffd60a"))
+		for i in 8:
+			var a := TAU * i / 8.0
+			draw_line(Vector2(cos(a), sin(a)) * 26, Vector2(cos(a), sin(a)) * 44, INK_C, 13, true)
+			draw_line(Vector2(cos(a), sin(a)) * 27, Vector2(cos(a), sin(a)) * 42, Color("ff9f1c"), 6, true)
+		_disc(Vector2.ZERO, 24, col)
+
+	func _palm() -> void:
+		draw_line(Vector2(-6, 44), Vector2(4, -14), INK_C, 16, true)
+		draw_line(Vector2(-6, 42), Vector2(4, -14), Color("a0703e"), 8, true)
+		for a in [-2.6, -1.9, -1.2, -0.5, 0.2]:
+			var tip := Vector2(4, -14) + Vector2(cos(a), sin(a) * 0.7) * 40 + Vector2(0, 14)
+			draw_line(Vector2(4, -14), tip, INK_C, 14, true)
+			draw_line(Vector2(4, -14), tip, _c(Color("38b000")), 7, true)
+		_disc(Vector2(-2, -6), 7, Color("6b3e1f"), 3.0)
+		_disc(Vector2(10, -6), 7, Color("6b3e1f"), 3.0)
+
+	func _fire() -> void:
+		draw_line(Vector2(-30, 38), Vector2(30, 26), INK_C, 14, true)
+		draw_line(Vector2(-30, 26), Vector2(30, 38), INK_C, 14, true)
+		draw_line(Vector2(-30, 38), Vector2(30, 26), Color("8a5a2b"), 7, true)
+		draw_line(Vector2(-30, 26), Vector2(30, 38), Color("8a5a2b"), 7, true)
+		_poly([Vector2(-24, 26), Vector2(-20, -6), Vector2(-8, 4), Vector2(0, -40), Vector2(10, 0), Vector2(20, -12), Vector2(24, 26)], _c(Color("ff7b00")))
+		_poly([Vector2(-10, 26), Vector2(-6, 6), Vector2(0, -14), Vector2(8, 8), Vector2(10, 26)], Color("ffd60a"), 4.0)
+
+	func _moon() -> void:
+		_disc(Vector2.ZERO, 38, _c(Color("dee2e6")))
+		for c in [[Vector2(-12, -10), 9.0], [Vector2(14, 8), 12.0], [Vector2(-6, 20), 6.0]]:
+			draw_circle(c[0], c[1], Color("adb5bd"), true, -1.0, true)
+			draw_arc(c[0], c[1], 0, TAU, 20, INK_C, 3, true)
+
+	func _coco() -> void:
+		_disc(Vector2(0, 8), 32, _c(Color("6b3e1f")))
+		draw_circle(Vector2(0, -2), 18, Color("fffbea"), true, -1.0, true)
+		draw_line(Vector2(6, -6), Vector2(24, -44), INK_C, 11, true)
+		draw_line(Vector2(6, -6), Vector2(24, -44), Color("ff4dd8"), 5, true)
+
+	func _level() -> void:
+		_rect(Rect2(-44, -14, 88, 28), _c(Color("ffd60a")))
+		_rect(Rect2(-18, -8, 36, 16), Color("b9fbc0"), 4.0)
+		_disc(Vector2(4, 0), 5, Color("fffbea"), 3.0)
+
+	func _boot() -> void:
+		_poly([Vector2(-22, -36), Vector2(10, -36), Vector2(12, 14), Vector2(38, 18), Vector2(38, 36), Vector2(-24, 36)], _c(Color("dee2e6")))
+		_rect(Rect2(-24, 26, 62, 10), Color("6c757d"), 4.0)
+		_rect(Rect2(-22, -36, 32, 10), Color("1b5fe6"), 4.0)
 
 	const YELLOW_C := Color("ffb703")
 	const INK_C := Color("1d1020")
@@ -630,53 +685,73 @@ class Sign extends Control:
 		s.anti_aliasing = true
 		return s
 
-## Mapa da corrida do roguelite: 8 andares ligados por um caminho.
-## Ímpares = desafio (verde), pares = duelo (vermelho), chefes (4 e 8) com coroa.
+## Mapa da corrida do roguelite: 8 andares ligados por um caminho, agrupados por mundo
+## (2 andares cada, com a cor e o nome do mundo por trás). Chefes (4 e 8) ganham coroa.
 class FloorPath extends Control:
 	var floors := 8
 	var bosses := [4, 8]
 	var duels := [2, 4, 6, 8]
+	var worlds: Array = [] ## [{name, color}] na ordem; cada um ocupa 2 andares.
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(560, 190)
+		custom_minimum_size = Vector2(560, 210)
 
 	func _point(i: int) -> Vector2:
-		var x := lerpf(46.0, size.x - 46.0, i / float(floors - 1))
-		var y := size.y * 0.55 + (-1.0 if i % 2 == 0 else 1.0) * size.y * 0.13
+		var x := lerpf(50.0, size.x - 50.0, i / float(floors - 1))
+		var y := size.y * 0.58 + (-1.0 if i % 2 == 0 else 1.0) * size.y * 0.1
 		return Vector2(x, y)
 
 	func _draw() -> void:
 		var ink := Color("1d1020")
+		var font: Font = load("res://scripts/ui_kit.gd").display()
+		# Faixas dos mundos por trás do caminho.
+		for w in worlds.size():
+			var a := _point(w * 2)
+			var b := _point(mini(w * 2 + 1, floors - 1))
+			var band := Rect2(a.x - 44, 4, b.x - a.x + 88, size.y - 8)
+			var box := StyleBoxFlat.new()
+			box.bg_color = Color(worlds[w].color, 0.28)
+			box.border_color = Color(worlds[w].color, 0.8)
+			box.set_border_width_all(3)
+			box.set_corner_radius_all(16)
+			draw_style_box(box, band)
+			var name: String = worlds[w].name.to_upper()
+			var fs := 17
+			var tw := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var at := Vector2(band.position.x + (band.size.x - tw) * 0.5, 28)
+			draw_string_outline(font, at, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, ink)
+			draw_string(font, at, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, worlds[w].color.lightened(0.45))
 		var pts := PackedVector2Array()
 		for i in floors:
 			pts.append(_point(i))
-		draw_polyline(pts, ink, 16, true)
-		draw_polyline(pts, Color("e9c46a"), 8, true)
-		var font: Font = load("res://scripts/ui_kit.gd").display()
+		draw_polyline(pts, ink, 14, true)
+		draw_polyline(pts, Color("e9c46a"), 6, true)
 		for i in floors:
 			var n := i + 1
 			var p := _point(i)
 			var boss: bool = bosses.has(n)
 			var duel: bool = duels.has(n)
-			var r := 30.0 if boss else 24.0
-			var col := Color("ef233c") if duel else Color("13a34a")
-			if boss:
-				col = Color("8e2de2")
+			var r := 27.0 if boss else 22.0
+			var col: Color = worlds[i / 2].color if i / 2 < worlds.size() else Color("13a34a")
 			draw_circle(p, r + 5, ink, true, -1.0, true)
-			draw_circle(p, r, col, true, -1.0, true)
+			if duel: # anel vermelho = duelo contra alguém do bar
+				draw_circle(p, r + 1, Color("ef233c"), true, -1.0, true)
+				draw_circle(p, r - 5, col, true, -1.0, true)
+			else:
+				draw_circle(p, r, col, true, -1.0, true)
 			draw_circle(p + Vector2(-r * 0.35, -r * 0.4), r * 0.2, Color(1, 1, 1, 0.5), true, -1.0, true)
 			var label := str(n)
-			var fs := 30 if boss else 26
+			var fs := 28 if boss else 24
 			var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_string_outline(font, p + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, ink)
 			draw_string(font, p + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fff3c4"))
 			if boss:
-				_crown(p + Vector2(0, -r - 18))
+				_crown(p + Vector2(0, -r - 16))
 			var tag := "CHEFE" if boss else ("DUELO" if duel else "DESAFIO")
-			var ts := 16
+			var ts := 15
 			var tw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
-			var ty := p.y + r + 24 if i % 2 == 0 else p.y + r + 24
+			var ty := p.y + r + 22
 			draw_string_outline(font, Vector2(p.x - tw * 0.5, ty), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, 6, ink)
 			draw_string(font, Vector2(p.x - tw * 0.5, ty), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color("fff3c4"))
 
