@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://cenas/personagens/personagem.tscn" id="1_base"]
+
+[node name="DonaSinuca" instance=ExtResource("1_base")]
+pele = Color(0.7765, 0.5255, 0.2588, 1)
+camisa = Color(1.0000, 0.3020, 0.8471, 1)
+calca = Color(0.4824, 0.1725, 0.7490, 1)
+cabelo = Color(0.2392, 0.1137, 0.0588, 1)
+oculos = true
+distracao = 2
+aviso = 0.6
+tempo_olhando = Vector2(4.0, 6.5)
+tempo_distraido = Vector2(1.0, 2.0)

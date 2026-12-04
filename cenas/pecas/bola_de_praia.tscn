@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uw8vk"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+grow = true
+grow_amount = 0.01
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mr3yv"]
+next_pass = SubResource("StandardMaterial3D_uw8vk")
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.9843137, 0.91764706, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_qsuju"]
+radius = 0.18
+height = 0.36
+radial_segments = 16
+rings = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tduk1"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.9372549, 0.13725491, 0.23529412, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_2yfad"]
+top_radius = 0.184
+bottom_radius = 0.184
+height = 0.08
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i2cw5"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.105882354, 0.37254903, 0.9019608, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ftxld"]
+top_radius = 0.184
+bottom_radius = 0.184
+height = 0.08
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_epdds"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.8392157, 0.039215688, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_0on24"]
+top_radius = 0.184
+bottom_radius = 0.184
+height = 0.08
+radial_segments = 20
+
+[node name="BolaDePraia" type="Node3D" unique_id=1485245732]
+
+[node name="Bola" type="MeshInstance3D" parent="." unique_id=318478092]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+material_override = SubResource("StandardMaterial3D_mr3yv")
+mesh = SubResource("SphereMesh_qsuju")
+
+[node name="Gomo" type="MeshInstance3D" parent="Bola" unique_id=64458742]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_tduk1")
+mesh = SubResource("CylinderMesh_2yfad")
+
+[node name="Gomo2" type="MeshInstance3D" parent="Bola" unique_id=1533856392]
+transform = Transform3D(-2.1855692e-08, -0.49999997, 0.86602545, 1, -4.371139e-08, 0, 3.7855173e-08, 0.86602545, 0.49999997, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_i2cw5")
+mesh = SubResource("CylinderMesh_ftxld")
+
+[node name="Gomo3" type="MeshInstance3D" parent="Bola" unique_id=927089265]
+transform = Transform3D(2.1855696e-08, 0.50000006, 0.8660254, 1, -4.371139e-08, 0, 3.7855173e-08, 0.8660254, -0.50000006, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_epdds")
+mesh = SubResource("CylinderMesh_0on24")

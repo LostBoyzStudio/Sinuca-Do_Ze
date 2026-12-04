@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/personagens/personagem.gd" id="1_gyi7d"]
+[ext_resource type="FontFile" path="res://fonts/AlfaSlabOne-Regular.woff2" id="2_jmvkn"]
+
+[node name="Personagem" type="Node3D" unique_id=890273030]
+script = ExtResource("1_gyi7d")
+
+[node name="Flagra" type="Label3D" parent="." unique_id=325818356]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
+pixel_size = 0.004
+billboard = 1
+no_depth_test = true
+modulate = Color(0.9372549, 0.13725491, 0.23529412, 1)
+outline_modulate = Color(0.11372549, 0.0627451, 0.1254902, 1)
+text = "!"
+font = ExtResource("2_jmvkn")
+font_size = 220
+outline_size = 18

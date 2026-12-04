@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mundos/gira.gd" id="1_fniii"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7575s"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+grow = true
+grow_amount = 0.06
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b73nh"]
+next_pass = SubResource("StandardMaterial3D_7575s")
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.105882354, 0.37254903, 0.9019608, 1)
+roughness = 0.7
+emission_enabled = true
+emission = Color(0.105882354, 0.37254903, 0.9019608, 1)
+emission_energy_multiplier = 0.5
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_fb2jx"]
+radius = 4.0
+height = 8.0
+radial_segments = 24
+rings = 12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ck7yr"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.9843137, 0.91764706, 1)
+roughness = 0.7
+emission_enabled = true
+emission = Color(1, 0.9843137, 0.91764706, 1)
+emission_energy_multiplier = 0.4
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_k4p3v"]
+radius = 1.000318
+height = 2.000636
+radial_segments = 10
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d3ps0"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.21960784, 0.6901961, 0, 1)
+roughness = 0.7
+emission_enabled = true
+emission = Color(0.21960784, 0.6901961, 0, 1)
+emission_energy_multiplier = 0.4
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_s6xvy"]
+radius = 1.4537158
+height = 2.9074316
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_tg184"]
+radius = 1.0538609
+height = 2.1077218
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_40d2f"]
+radius = 1.0275422
+height = 2.0550845
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_xhk6a"]
+radius = 1.0336059
+height = 2.0672119
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_hignk"]
+radius = 1.019611
+height = 2.039222
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_ywi4b"]
+radius = 1.5164769
+height = 3.0329537
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_k36ke"]
+radius = 1.1633974
+height = 2.3267949
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_bukcr"]
+radius = 1.2199595
+height = 2.439919
+radial_segments = 10
+rings = 5
+
+[node name="Terra" type="Node3D" unique_id=2075661178]
+script = ExtResource("1_fniii")
+
+[node name="Oceano" type="MeshInstance3D" parent="." unique_id=2017298986]
+material_override = SubResource("StandardMaterial3D_b73nh")
+mesh = SubResource("SphereMesh_fb2jx")
+
+[node name="Nuvem" type="MeshInstance3D" parent="." unique_id=110179087]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6915175, -0.4077746, 2.8040128)
+material_override = SubResource("StandardMaterial3D_ck7yr")
+mesh = SubResource("SphereMesh_k4p3v")
+
+[node name="Continente" type="MeshInstance3D" parent="." unique_id=1284870489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28318042, -1.2925681, 3.0230904)
+material_override = SubResource("StandardMaterial3D_d3ps0")
+mesh = SubResource("SphereMesh_s6xvy")
+
+[node name="Continente2" type="MeshInstance3D" parent="." unique_id=250039780]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7275676, 2.2365584, 1.7039118)
+material_override = SubResource("StandardMaterial3D_d3ps0")
+mesh = SubResource("SphereMesh_tg184")
+
+[node name="Nuvem2" type="MeshInstance3D" parent="." unique_id=1597131042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7529938, 1.6184447, 0.83166164)
+material_override = SubResource("StandardMaterial3D_ck7yr")
+mesh = SubResource("SphereMesh_40d2f")
+
+[node name="Continente3" type="MeshInstance3D" parent="." unique_id=1758026589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2923786, -2.7936172, 1.7321132)
+material_override = SubResource("StandardMaterial3D_d3ps0")
+mesh = SubResource("SphereMesh_xhk6a")
+
+[node name="Continente4" type="MeshInstance3D" parent="." unique_id=941202156]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6148688, 0.7610438, 2.77543)
+material_override = SubResource("StandardMaterial3D_d3ps0")
+mesh = SubResource("SphereMesh_hignk")
+
+[node name="Nuvem3" type="MeshInstance3D" parent="." unique_id=2075185866]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.345386, -2.2299051, 0.64551234)
+material_override = SubResource("StandardMaterial3D_ck7yr")
+mesh = SubResource("SphereMesh_ywi4b")
+
+[node name="Continente5" type="MeshInstance3D" parent="." unique_id=1851017572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3925401, -2.488179, 1.6612636)
+material_override = SubResource("StandardMaterial3D_d3ps0")
+mesh = SubResource("SphereMesh_k36ke")
+
+[node name="Continente6" type="MeshInstance3D" parent="." unique_id=1704572951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8925314, 2.286482, -1.4423332)
+material_override = SubResource("StandardMaterial3D_d3ps0")
+mesh = SubResource("SphereMesh_bukcr")

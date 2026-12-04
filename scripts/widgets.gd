@@ -174,3 +174,58 @@ class FineWheel extends Control:
 		while y < size.y - 8.0:
 			draw_line(Vector2(10, y), Vector2(size.x - 10, y), Color("2b1a10"), 4.0)
 			y += 24.0
+
+## Olho do adversário (trapaça): mostra se ele está vendo a mesa.
+## state: 0 = olhando (vermelho: não mexa!), 1 = distraído (verde: agora!), 2 = virando (amarelo: solte!).
+class Eye extends Control:
+	const COLORS := [Color("ef233c"), Color("70e000"), Color("ffd60a")]
+	const WORDS := ["OLHANDO", "DISTRAÍDO", "VIRANDO!"]
+	var state := 0:
+		set(value):
+			state = value
+			queue_redraw()
+	var who := "" ## Nome do adversário, embaixo do olho.
+	var _time := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(130, 130)
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_time += delta
+		if state == 2:
+			queue_redraw() # o amarelo pisca
+
+	func _draw() -> void:
+		var font: Font = load("res://scripts/ui_kit.gd").display()
+		var c := Vector2(size.x * 0.5, 50)
+		var col: Color = COLORS[state]
+		if state == 2 and fmod(_time, 0.3) < 0.15:
+			col = col.lightened(0.5)
+		draw_circle(c, 46, INK, true, -1.0, true)
+		draw_circle(c, 41, col, true, -1.0, true)
+		# Olho em amêndoa: branco, íris e pupila. Distraído = olhando para o lado.
+		var almond := PackedVector2Array()
+		for i in 24:
+			var t := TAU * i / 24.0
+			almond.append(c + Vector2(cos(t) * 30, sin(t) * 17 * (1.0 - 0.15 * absf(cos(t)))))
+		draw_colored_polygon(almond, Color("fffbea"))
+		almond.append(almond[0])
+		draw_polyline(almond, INK, 4, true)
+		var look := Vector2.ZERO
+		match state:
+			1: look = Vector2(17, -3)
+			2: look = Vector2(8 + sin(_time * 20.0) * 3.0, 0)
+		draw_circle(c + look, 12, Color("3a86ff") if state != 0 else Color("1d1020"), true, -1.0, true)
+		draw_circle(c + look, 6, INK, true, -1.0, true)
+		draw_circle(c + look + Vector2(-4, -4), 2.5, Color.WHITE, true, -1.0, true)
+		var word: String = WORDS[state]
+		for line in [[word, 100.0, 20], [who, 122.0, 15]]:
+			if line[0] == "":
+				continue
+			var w := font.get_string_size(line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, line[2]).x
+			var at := Vector2((size.x - w) * 0.5, line[1])
+			draw_string_outline(font, at, line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, line[2], 7, INK)
+			draw_string(font, at, line[0], HORIZONTAL_ALIGNMENT_LEFT, -1, line[2], Color("fff3c4") if line[0] == who else col.lightened(0.2))

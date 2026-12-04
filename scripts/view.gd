@@ -8,6 +8,9 @@ const Toon := preload("res://scripts/toon.gd")
 const Bar := preload("res://scripts/bar.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const Worlds := preload("res://scripts/worlds.gd")
+const Malhas := preload("res://scripts/malhas.gd")
+const Materiais := preload("res://scripts/materiais.gd")
 const COLORS := [Color("fffbea"), Color("ffc300"), Color("1b5fe6"), Color("ef233c"), Color("8e2de2"),
 	Color("ff7b00"), Color("13a34a"), Color("9b2226"), Color("161616")]
 
@@ -46,6 +49,86 @@ var _trauma := 0.0
 var _orbit_angle := 0.0
 var _drunk := 0.0 ## 0 sóbrio .. 1 "modo impossível": balança a câmera, borra e fecha os olhos.
 var _vignette: ShaderMaterial
+var worlds: Worlds ## Cenários do roguelite (praia, arraial, lua).
+const Traps := preload("res://scripts/armadilhas.gd")
+var traps: Traps ## Armadilhas da mesa (desenho; a física fica em table.traps).
+var _table: Table ## Mesa que está sendo desenhada (as armadilhas leem dela).
+var rival: Node3D ## Adversário em pé ao lado da mesa (cenas/personagens/*.tscn), ou null.
+var spectating := false ## Vez do adversário: câmera do outro lado da mesa, olhando ele jogar.
+var _spectate_from := Vector2.ZERO ## Onde ele vai tacar (a câmera fica do lado oposto).
+var _bot_tip := 0.05 ## Distância da ponta do taco até a branca quando o adversário segura.
+## Pose de tacada do personagem (personagem.gd): a mão do taco fica GRIP_FWD à frente dos pés
+## (negativo = atrás) e a mão da ponte BRIDGE_FROM_GRIP mais à frente, no taco.
+## Medidas de gente: o ombro direito fica uns 40 cm à frente da mão do taco (braço vai para trás,
+## antebraço cai na vertical) e a ponte fica uns 20 cm atrás da ponta.
+const GRIP_FWD := -0.25 ## A mão do taco fica do lado do quadril, atrás dos pés.
+const BRIDGE_FROM_GRIP := 0.95 ## Da mão do taco até a ponte (braço da ponte quase esticado).
+const TIP_TO_GRIP := 1.203 ## Da ponta do taco até a mão (0.553 + 0.65, ver GRIP do personagem).
+const BOT_TILT := 0.06 ## Inclinação do taco do adversário: quase nivelado, só o bastante para passar a borda.
+const MIN_STAND := 0.86 ## Distância mínima da branca até os pés (o taco precisa caber).
+## Medidas da mesa em volta do pano (a mesa é montada em _build_table).
+const CUSHION := 0.072 ## Largura da tabela (a borracha forrada), do pano até a madeira.
+const RAIL := 0.15 ## Largura da grade de madeira.
+const RAIL_OUT := CUSHION + RAIL ## Borda de fora da madeira, a partir do pano.
+## Retângulo em volta da mesa por onde o adversário anda: fora da madeira, com folga para a barriga
+## dele (cada personagem tem a sua: rival.frente()).
+var _walk := Vector2(Table.HALF_W + 0.5, Table.HALF_H + 0.5)
+var _felt: MeshInstance3D
+var _cushions: Array[MeshInstance3D] = []
+var _woods: Array[MeshInstance3D] = []
+var _flow_mat: ShaderMaterial ## Pano "vivo": linhas de vento passando e sombra do lado baixo da ladeira.
+var _under: Array[MeshInstance3D] = [] ## Contorno escuro embaixo de cada segmento da mira.
+## Desenhado por cima do pano (sem setas): o vento vira traços de desenho animado que passam no
+## sentido dele; a ladeira escurece o lado baixo da mesa, como uma mesa torta de verdade.
+const FLOW_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec2 wind = vec2(0.0);
+uniform vec2 tilt = vec2(0.0);
+uniform vec2 half_size = vec2(1.27, 0.635);
+varying vec2 p;
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	float a = 0.0;
+	vec3 col = vec3(0.0);
+	// Ladeira: lado baixo mais escuro (até ~30%), suave como sombra.
+	// Sombra de contato: o pano escurece colado nas tabelas (a borracha tapa a luz que vem de lado).
+	float edge = min(half_size.x - abs(p.x), half_size.y - abs(p.y));
+	a = (1.0 - smoothstep(0.0, 0.075, edge)) * 0.3;
+	float ts = length(tilt);
+	if (ts > 0.001) {
+		vec2 d = tilt / ts;
+		float k = clamp(dot(p / half_size, d) * 0.5 + 0.5, 0.0, 1.0);
+		a = max(a, smoothstep(0.0, 1.0, k) * clamp(ts / 0.17, 0.5, 1.0) * 0.5);
+	}
+	// Vento (traços brancos rápidos) e ladeira (traços escuros lentos descendo): faixas finas que
+	// passam no sentido do puxão, cada uma no seu ritmo, ondulando um pouco.
+	float ws = length(wind);
+	float dark = 0.0;
+	if (ws < 0.001 && ts > 0.001) { ws = ts * 0.35; dark = 1.0; }
+	if (ws > 0.001) {
+		vec2 d = (dark > 0.5 ? tilt / ts : wind / ws);
+		vec2 n = vec2(-d.y, d.x);
+		float across = dot(p, n);
+		float lane = floor(across / 0.075);
+		float r = hash(lane);
+		if (r > 0.45) {
+			float along = dot(p, d) + sin(across * 9.0 + TIME * 1.7 + r * 6.0) * 0.02;
+			float speed = 0.35 + r * 0.45 + ws * 2.0;
+			float f = fract((along - TIME * speed) / 1.3 + r * 7.0);
+			float len = 0.18 + hash(lane + 3.0) * 0.14;
+			float body = smoothstep(0.0, len * 0.35, f) * (1.0 - smoothstep(len * 0.5, len, f));
+			float thin = 1.0 - smoothstep(0.0025, 0.006, abs(fract(across / 0.075) - 0.5) * 0.075);
+			float w = body * thin * clamp(ws / 0.2, 0.45, 1.0) * (dark > 0.5 ? 0.4 : 0.55);
+			col = mix(col, mix(vec3(1.0), vec3(1.0, 0.86, 0.45), dark), w / max(a + w, 0.0001));
+			a = max(a, w);
+		}
+	}
+	ALBEDO = col;
+	ALPHA = a;
+}
+"""
 const VIGNETTE := """
 shader_type canvas_item;
 uniform float amount = 0.0;
@@ -61,9 +144,13 @@ func _ready() -> void:
 	bar = get_parent().get_node("Bar") # o bar é a cena cenas/bar.tscn, editável no editor
 	if not Engine.is_editor_hint(): # som e efeitos só durante o jogo
 		fx = Fx.new()
+		fx.add_to_group("fx") # peças de cenário (fogos do arraial) acham os efeitos por aqui
 		add_child(fx)
 		sfx = Sfx.new()
 		add_child(sfx)
+		worlds = Worlds.new()
+		worlds.bar = bar
+		add_child(worlds)
 	camera = Camera3D.new()
 	camera.near = 0.02
 	camera.attributes = CameraAttributesPractical.new()
@@ -81,7 +168,14 @@ func _ready() -> void:
 		veil.material = _vignette
 		layer.add_child(veil)
 	_build_table()
+	traps = Traps.new()
+	traps.name = "Armadilhas"
+	add_child(traps)
 	for i in 8:
+		var under := _flat_line(Color(0.06, 0.03, 0.08, 0.55), 0.018)
+		under.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		under.position.y = -0.0005
+		_under.append(under)
 		_lines.append(_flat_line(Color.WHITE))
 	_ghost = MeshInstance3D.new()
 	var ring := TorusMesh.new()
@@ -97,31 +191,82 @@ func _ready() -> void:
 
 # ---------- Construção ----------
 
+## A mesa: tudo com quina arredondada e material de verdade (malhas.gd e materiais.gd). A luz da
+## luminária desliza pela quina das grades e acha o veio da madeira: é isso que dá volume.
+## Medidas: feltro no y = 0; tabelas (borracha forrada de feltro) até y = 0.05; grade de madeira
+## com o topo na mesma altura das tabelas, deixando a boca das caçapas livre.
 func _build_table() -> void:
 	var w := Table.HALF_W * 2.0
 	var h := Table.HALF_H * 2.0
-	var wood := Color("9c5a2b")
-	Toon.box(self, Vector3(w + 0.3, 0.12, h + 0.3), Vector3(0, -0.07, 0), wood, 0.012)
-	Toon.box(self, Vector3(w + 0.1, 0.12, h + 0.1), Vector3(0, -0.19, 0), Color("6f3b18"), 0.01)
-	var felt := Toon.box(self, Vector3(w, 0.05, h), Vector3(0, -0.025, 0), Color("0e7d45"), 0.0)
-	felt.material_override.roughness = 1.0
+	var hw := Table.HALF_W
+	var hh := Table.HALF_H
+	var colors: Array = Worlds.BUTECO_TABLE
+	var wood := Materiais.madeira(colors[2])
+	var dark_wood := Materiais.madeira(Color("5a3216"), 0.4)
+	var felt_mat := Materiais.feltro(colors[0])
+	var cushion_mat := Materiais.feltro(colors[1])
+	var leather := Materiais.couro(Color("2a1a12"))
+	_felt = Materiais.peca(self, Malhas.rounded_box(Vector3(w + 0.06, 0.05, h + 0.06), 0.01), felt_mat, Vector3(0, -0.025, 0))
+	var flow := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(w, h)
+	flow.mesh = plane
+	_flow_mat = ShaderMaterial.new()
+	_flow_mat.shader = Shader.new()
+	_flow_mat.shader.code = FLOW_SHADER
+	flow.material_override = _flow_mat
+	flow.position.y = 0.0015
+	flow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(flow)
+	# Grade de madeira: dois pedaços em cada lado comprido (a caçapa do meio fica no vão) e um em
+	# cada cabeceira. As pontas entram embaixo das bocas de couro dos cantos.
+	const IN := CUSHION
+	var rail_y := -0.015 # de -0.08 a +0.05
+	var long_len := hw - 0.085 + 0.03
+	for side in [-1.0, 1.0]:
+		var z: float = side * (hh + IN + RAIL * 0.5)
+		for half in [-1.0, 1.0]:
+			_woods.append(Materiais.peca(self, Malhas.rounded_box(Vector3(long_len, 0.13, RAIL), 0.035),
+				wood, Vector3(half * (0.085 + long_len * 0.5), rail_y, z)))
+		_woods.append(Materiais.peca(self, Malhas.rounded_box(Vector3(RAIL, 0.13, h), 0.035),
+			wood, Vector3(side * (hw + IN + RAIL * 0.5), rail_y, 0)))
+	# Saia embaixo da grade e os pés, em madeira mais escura.
+	Materiais.peca(self, Malhas.rounded_box(Vector3(w + 2 * (IN + RAIL) - 0.03, 0.16, h + 2 * (IN + RAIL) - 0.03), 0.04),
+		dark_wood, Vector3(0, -0.16, 0))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			Toon.box(self, Vector3(0.16, 0.62, 0.16), Vector3(sx * 1.15, -0.5, sz * 0.5), Color("5e3417"), 0.012)
-	var cushion := Color("0b6a3a")
+			Materiais.peca(self, Malhas.rounded_box(Vector3(0.17, 0.6, 0.17), 0.04), dark_wood, Vector3(sx * 1.12, -0.52, sz * 0.48))
+			Materiais.peca(self, Malhas.rounded_box(Vector3(0.21, 0.06, 0.21), 0.025), dark_wood, Vector3(sx * 1.12, -0.79, sz * 0.48))
+	# Tabelas: borracha forrada com o feltro, quina bem macia.
 	for side in [-1.0, 1.0]:
 		for half in [-1.0, 1.0]:
-			Toon.box(self, Vector3(Table.HALF_W - 0.16, 0.06, 0.07), Vector3(half * Table.HALF_W * 0.5, 0.02, side * (Table.HALF_H + 0.036)), cushion, 0.004)
-		Toon.box(self, Vector3(0.07, 0.06, h - 0.2), Vector3(side * (Table.HALF_W + 0.036), 0.02, 0), cushion, 0.004)
-	# Diamantes de marcação nas bordas
+			_cushions.append(Materiais.peca(self, Malhas.rounded_box(Vector3(hw - 0.16, 0.06, IN), 0.022),
+				cushion_mat, Vector3(half * hw * 0.5, 0.02, side * (hh + IN * 0.5))))
+		_cushions.append(Materiais.peca(self, Malhas.rounded_box(Vector3(IN, 0.06, h - 0.2), 0.022),
+			cushion_mat, Vector3(side * (hw + IN * 0.5), 0.02, 0)))
+	# Diamantes de madrepérola em cima da grade.
+	var pearl := Materiais.bola(Color("f3ead6"))
+	var dot := Malhas.rounded_box(Vector3(0.026, 0.006, 0.026), 0.003)
 	for k in [-3, -2, -1, 1, 2, 3]:
 		for side in [-1.0, 1.0]:
-			Toon.box(self, Vector3(0.02, 0.005, 0.02), Vector3(k * Table.HALF_W / 4.0, 0.0, side * (Table.HALF_H + 0.12)), Color("fff3c4"), 0.0)
+			Materiais.peca(self, dot, pearl, Vector3(k * hw / 4.0, 0.05, side * (hh + IN + RAIL * 0.5))).rotation.y = PI * 0.25
 	for k in [-1, 1]:
 		for side in [-1.0, 1.0]:
-			Toon.box(self, Vector3(0.02, 0.005, 0.02), Vector3(side * (Table.HALF_W + 0.12), 0.0, k * Table.HALF_H / 2.0), Color("fff3c4"), 0.0)
+			Materiais.peca(self, dot, pearl, Vector3(side * (hw + IN + RAIL * 0.5), 0.05, k * hh / 2.0)).rotation.y = PI * 0.25
+	# Sombra da mesa no chão (de qualquer mundo): sem ela a mesa parece flutuar. É a mesma sombra
+	# das peças do bar (cenas/pecas/sombra_de_contato.tscn): escala = a base (a madeira toda).
+	# Fica no piso do bar (-0,80), que é 1 cm acima do chão dos outros mundos (Worlds.FLOOR_Y).
+	var shade: GeometryInstance3D = preload("res://cenas/pecas/sombra_de_contato.tscn").instantiate()
+	shade.scale = Vector3(w + 2 * RAIL_OUT, 1, h + 2 * RAIL_OUT)
+	shade.position = Vector3(0, maxf(Worlds.FLOOR_Y, -0.8), 0)
+	shade.set_instance_shader_parameter("espalha", 0.45)
+	shade.set_instance_shader_parameter("forca", 0.7)
+	add_child(shade)
 	for p in Table.new().pockets():
-		Toon.cyl(self, 0.08, 0.06, 0.1, Vector3(p.x, -0.06, p.y), Color("2b1a10"), 0.006)
+		# Boca de couro atrás de cada caçapa (no canto e no meio do lado comprido), por fora do feltro.
+		var out := Vector2(signf(p.x) if absf(p.x) > 0.01 else 0.0, signf(p.y)) * 0.085
+		Materiais.peca(self, Malhas.rounded_box(Vector3(0.17, 0.135, 0.17), 0.06), leather, Vector3(p.x + out.x, -0.0175, p.y + out.y))
+		Materiais.peca(self, Malhas.rounded_box(Vector3(0.15, 0.1, 0.15), 0.06), leather, Vector3(p.x, -0.06, p.y))
 		var disc := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = 1.0
@@ -139,10 +284,10 @@ func _flat(color: Color) -> StandardMaterial3D:
 	m.albedo_color = color
 	return m
 
-func _flat_line(color: Color) -> MeshInstance3D:
+func _flat_line(color: Color, width := 0.008) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1, 0.003, 0.008)
+	mesh.size = Vector3(1, 0.003, width)
 	node.mesh = mesh
 	node.material_override = _flat(color)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -171,6 +316,7 @@ func preview_skin(id: String) -> void:
 	_stick.visible = id != ""
 
 ## Modelo de cada skin, ao longo do eixo Y local (+Y = ponta, sempre em 0.555; +Z = para cima).
+## Taco de verdade: 1,46 m, da ponta (0.555) até o fim do cabo (-0.9).
 func _build_skin(id: String) -> void:
 	for part in _stick.get_children():
 		part.free()
@@ -178,8 +324,8 @@ func _build_skin(id: String) -> void:
 	_built = id
 	match id:
 		"vassoura":
-			Toon.cyl(_stick, 0.011, 0.011, 1.04, Vector3(0, 0.035, 0), Color("e8c07d"), 0.003)
-			Toon.cyl(_stick, 0.0125, 0.0125, 0.07, Vector3(0, -0.52, 0), Color("3a86ff"), 0.003) # ponteira de plástico
+			Toon.cyl(_stick, 0.011, 0.011, 1.38, Vector3(0, -0.135, 0), Color("e8c07d"), 0.003)
+			Toon.cyl(_stick, 0.0125, 0.0125, 0.07, Vector3(0, -0.86, 0), Color("3a86ff"), 0.003) # ponteira de plástico
 			Toon.cyl(_stick, 0.0115, 0.0115, 0.012, Vector3(0, 0.549, 0), Color("ef233c"), 0.002) # rosca
 		"brasil":
 			_classic_shape(Color("009c3b"), Color("ffdf00"), Color("ffdf00"), Color("002776"))
@@ -219,9 +365,9 @@ func _build_skin(id: String) -> void:
 
 ## O formato do taco do bar (cabo, anel, haste, virola e ponta), com as cores de cada skin.
 func _classic_shape(butt: Color, ring: Color, shaft: Color, tip: Color) -> void:
-	Toon.cyl(_stick, 0.011, 0.016, 0.42, Vector3(0, -0.34, 0), butt, 0.003)
-	Toon.cyl(_stick, 0.0115, 0.0118, 0.03, Vector3(0, -0.115, 0), ring, 0.003)
-	Toon.cyl(_stick, 0.0075, 0.0115, 0.63, Vector3(0, 0.215, 0), shaft, 0.003)
+	Toon.cyl(_stick, 0.0118, 0.0165, 0.68, Vector3(0, -0.56, 0), butt, 0.003)
+	Toon.cyl(_stick, 0.0115, 0.0118, 0.03, Vector3(0, -0.205, 0), ring, 0.003)
+	Toon.cyl(_stick, 0.0075, 0.0115, 0.72, Vector3(0, 0.17, 0), shaft, 0.003)
 	Toon.cyl(_stick, 0.0075, 0.0075, 0.015, Vector3(0, 0.5375, 0), Color("fffbea"), 0.002)
 	Toon.cyl(_stick, 0.007, 0.0075, 0.008, Vector3(0, 0.549, 0), tip, 0.002)
 
@@ -235,6 +381,8 @@ static func ball_color(num: int) -> Color:
 	return COLORS[num - 8 if num > 8 else num]
 
 func build_balls(table: Table) -> void:
+	_table = table
+	traps.build(table)
 	for node in _balls.values():
 		node.queue_free()
 	for node in _extras:
@@ -250,15 +398,19 @@ func build_balls(table: Table) -> void:
 		var num: int = b.num
 		var striped := num > 8
 		var color := ball_color(num)
-		var node := Toon.add(self, _sphere(Table.R), COLORS[0] if striped else color, Vector3.ZERO, 0.0022, 0.12)
+		var node := Materiais.peca(self, _sphere(Table.R), Materiais.bola(COLORS[0] if striped else color), Vector3.ZERO)
+		# Contorno fino de desenho: separa a bola do pano em tela pequena (e casa com os bonecos).
+		node.material_override.next_pass = Toon.outline(0.0022)
 		if striped:
 			var band := CylinderMesh.new()
-			band.top_radius = Table.R * 1.015
-			band.bottom_radius = Table.R * 1.015
+			band.top_radius = Table.R * 1.012
+			band.bottom_radius = Table.R * 1.012
 			band.height = Table.R
+			band.radial_segments = 32
+			band.rings = 1
 			var ring := MeshInstance3D.new()
 			ring.mesh = band
-			ring.material_override = Toon.material(color, 0.12)
+			ring.material_override = Materiais.bola(color)
 			node.add_child(ring)
 		if num > 0:
 			var label := Label3D.new()
@@ -271,7 +423,10 @@ func build_balls(table: Table) -> void:
 			label.position = Vector3(0, Table.R * 1.3, 0)
 			node.add_child(label)
 		if num == 0 and fx: # no roguelite sempre; fora dele só na tacada do Taco de Ouro (ver sync)
-			_trail = fx.trail(node, (Color("c77dff") if mood == 1 else Color("ff4d4d")) if fancy else Color("ffd60a"))
+			var trail_color := (Color("c77dff") if mood == 1 else Color("ff4d4d")) if fancy else Color("ffd60a")
+			if table.kick > 0.0:
+				trail_color = Color("ff7b00") # Quentão: rastro de fogo
+			_trail = fx.trail(node, trail_color)
 			if table.blast > 0.0: # Giz Explosivo: a branca fica em brasa
 				var mat: StandardMaterial3D = node.material_override
 				mat.emission_enabled = true
@@ -281,6 +436,12 @@ func build_balls(table: Table) -> void:
 	if fancy and table.magnet > 0.0:
 		for p in table.pockets():
 			_extras.append(fx.swirl(Vector3(p.x, 0.01, p.y), Color("4cc9f0")))
+	# Caçapa Coringa: a dourada brilha (as outras voltam ao preto).
+	for i in _pockets.size():
+		(_pockets[i].material_override as StandardMaterial3D).albedo_color = Color("ffd60a") if i == table.golden else Color("0a0608")
+	if fx and table.golden >= 0:
+		var gp: Vector2 = table.pockets()[table.golden]
+		_extras.append(fx.swirl(Vector3(gp.x, 0.01, gp.y), Color("ffd60a")))
 	sync(table, 0.0)
 
 func _sphere(radius: float) -> SphereMesh:
@@ -292,10 +453,190 @@ func _sphere(radius: float) -> SphereMesh:
 func set_mood(value: int) -> void:
 	mood = value
 	bar.set_mood(value)
+	if value == 0:
+		set_world(null) # clássico, rede e menus: sempre no bar
+
+## Troca o cenário (cenas/mundos/<id>.tscn) e as cores da mesa, que vêm do inspetor da cena. second = 2º andar do mundo.
+func set_world(scene: PackedScene, second := false) -> void:
+	if worlds == null:
+		return
+	worlds.show_world(scene, second)
+	var colors: Array = worlds.table_colors()
+	_felt.material_override.albedo_color = colors[0]
+	for c in _cushions:
+		c.material_override.albedo_color = colors[1]
+	for w in _woods:
+		w.material_override.albedo_color = colors[2]
+	if scene == null:
+		show_flow(Vector2.ZERO)
+	_place_rival()
+
+## Põe um adversário em pé ao lado da mesa (null tira). Devolve o personagem (personagem.gd).
+func set_rival(scene: PackedScene) -> Node3D:
+	if rival:
+		rival.queue_free()
+		rival = null
+	if scene == null or worlds == null:
+		return null
+	rival = scene.instantiate()
+	add_child(rival)
+	_place_rival()
+	return rival
+
+## No marcador do cenário, sempre de frente para a mesa.
+func _place_rival() -> void:
+	if rival == null:
+		return
+	rival.andar(PackedVector3Array(), to_global(Vector3.ZERO)) # para qualquer caminhada no meio
+	rival.global_position = worlds.rival_spot()
+	rival.virar_para(to_global(Vector3.ZERO), true)
+
+## Vez do adversário: ele anda em volta da mesa até atrás da branca, de frente para a tacada.
+## Devolve quantos segundos leva para chegar (0 sem adversário).
+func rival_go_shoot(from: Vector2, dir: Vector2) -> float:
+	_fit_walk()
+	var exit := _stand_point(from, dir)
+	# Bola perto da borda: ele fica mais para trás, senão o taco não cabe entre ele e a bola.
+	var t := maxf(from.distance_to(exit), MIN_STAND)
+	# O taco corre do lado direito do corpo (junto do quadril), não pelo meio da barriga:
+	# ele fica à esquerda da linha da tacada, o quanto a largura do corpo dele pede.
+	var left := Vector2(dir.y, -dir.x).normalized()
+	var side: float = rival.lado() if rival else 0.27
+	var stand := from - dir.normalized() * t + left * side
+	_bot_tip = t - GRIP_FWD - TIP_TO_GRIP
+	_spectate_from = stand
+	spectating = true
+	if rival == null:
+		return 0.0
+	var at := _on_floor(rival.global_position)
+	var points := _path(_route(at, exit))
+	points.append(_path(PackedVector2Array([stand]))[0])
+	var ahead := stand + dir.normalized() * 2.0 # de frente para a linha do taco (paralelo a ela)
+	return rival.andar(points, to_global(Vector3(ahead.x, 0, ahead.y)))
+
+## Debruçado atrás da branca: o taco vai para as mãos dele (a ponta perto da bola) e ele segura.
+## Sem adversário na tela é a mira normal.
+func rival_aim(table: Table, dir: Vector2, power: float) -> void:
+	show_aim(table, dir, power, 0)
+	if rival == null:
+		return
+	var from: Vector2 = table.ball(0).pos
+	var axis := Vector3(dir.x, -BOT_TILT, dir.y).normalized()
+	var tip := Vector3(from.x, Table.R, from.y) - Vector3(dir.x, 0, dir.y) * _bot_tip
+	_stick.basis = _along(axis)
+	_stick.position = tip - axis * 0.553 # 0.553 = do meio do taco até a ponta
+	var bridge: Vector3 = _stick.position + axis * (rival.GRIP + BRIDGE_FROM_GRIP) + Vector3(0, -0.035, 0)
+	rival.segurar(_stick, to_global(bridge))
+
+## Ensaio da tacada: o taco vai e volta algumas vezes (a mão dele vai junto). Devolve a duração.
+func waggle(times: int) -> float:
+	var axis := _stick.basis.y
+	var rest := _stick.position
+	var tw := create_tween()
+	for i in times:
+		tw.tween_property(_stick, "position", rest - axis * 0.11, 0.38).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(_stick, "position", rest, 0.3).set_trans(Tween.TRANS_SINE)
+	return times * 0.68
+
+## Volta para o lugar dele (o marcador do cenário).
+func rival_go_home() -> void:
+	if rival == null or worlds == null:
+		return
+	_fit_walk()
+	var home := worlds.rival_spot()
+	var at := _on_floor(rival.global_position)
+	var spot := _on_floor(home)
+	if at.distance_to(spot) < 0.05:
+		return
+	var points := _path(_route(at, spot))
+	points.append(home)
+	rival.andar(points, to_global(Vector3.ZERO))
+
+## O caminho em volta da mesa fica a "barriga + 3 cm" da madeira.
+func _fit_walk() -> void:
+	var gap: float = RAIL_OUT + (rival.frente() if rival else 0.35) + 0.03
+	_walk = Vector2(Table.HALF_W + gap, Table.HALF_H + gap)
+
+## Ponto em volta da mesa atrás da branca, na linha da tacada.
+func _stand_point(from: Vector2, dir: Vector2) -> Vector2:
+	var d := -dir.normalized()
+	var t := INF
+	if absf(d.x) > 0.0001:
+		t = minf(t, (signf(d.x) * _walk.x - from.x) / d.x)
+	if absf(d.y) > 0.0001:
+		t = minf(t, (signf(d.y) * _walk.y - from.y) / d.y)
+	return from + d * t
+
+## Caminho pela beira do retângulo _walk (sem atravessar a mesa), pelo lado mais curto.
+func _route(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var qa := _snap(a)
+	var qb := _snap(b)
+	var w := _walk.x
+	var h := _walk.y
+	var total := 4.0 * (w + h)
+	var sa := _perimeter(qa)
+	var forward := fposmod(_perimeter(qb) - sa, total)
+	var sense := 1.0 if forward <= total * 0.5 else -1.0
+	var dist := forward if sense > 0.0 else total - forward
+	var corners := {0.0: Vector2(w, h), 2.0 * w: Vector2(-w, h), 2.0 * w + 2.0 * h: Vector2(-w, -h), 4.0 * w + 2.0 * h: Vector2(w, -h)}
+	var ahead := [] # [distância, canto]
+	for s in corners:
+		var k := fposmod((s - sa) * sense, total)
+		if k > 0.001 and k < dist - 0.001:
+			ahead.append([k, corners[s]])
+	ahead.sort_custom(func(x, y): return x[0] < y[0])
+	var points := PackedVector2Array([qa])
+	for c in ahead:
+		points.append(c[1])
+	points.append(qb)
+	return points
+
+## Ponto mais perto na beira do retângulo _walk.
+func _snap(p: Vector2) -> Vector2:
+	var q := Vector2(clampf(p.x, -_walk.x, _walk.x), clampf(p.y, -_walk.y, _walk.y))
+	if absf(q.x) < _walk.x and absf(q.y) < _walk.y: # dentro: empurra para a beira mais perto
+		if _walk.x - absf(q.x) < _walk.y - absf(q.y):
+			q.x = _walk.x * (1.0 if q.x >= 0.0 else -1.0)
+		else:
+			q.y = _walk.y * (1.0 if q.y >= 0.0 else -1.0)
+	return q
+
+## Distância andada pela beira, a partir do canto (+x, +z), no sentido anti-horário visto de cima.
+func _perimeter(q: Vector2) -> float:
+	var w := _walk.x
+	var h := _walk.y
+	if absf(q.y - h) < 0.001:
+		return w - q.x
+	if absf(q.x + w) < 0.001:
+		return 2.0 * w + (h - q.y)
+	if absf(q.y + h) < 0.001:
+		return 2.0 * w + 2.0 * h + (q.x + w)
+	return 4.0 * w + 2.0 * h + (q.y + h)
+
+## Pontos da mesa (x, z) no chão onde o adversário pisa (globais).
+func _path(points: PackedVector2Array) -> PackedVector3Array:
+	var y := worlds.rival_spot().y if worlds else Worlds.FLOOR_Y
+	var out := PackedVector3Array()
+	for p in points:
+		var g := to_global(Vector3(p.x, 0, p.y))
+		out.append(Vector3(g.x, y, g.z))
+	return out
+
+func _on_floor(g: Vector3) -> Vector2:
+	var l := to_local(g)
+	return Vector2(l.x, l.z)
+
+## O pano mostra o que puxa as bolas: traços de vento e a sombra da ladeira (zero = pano limpo).
+func show_flow(wind: Vector2, tilt := Vector2.ZERO) -> void:
+	if worlds:
+		worlds.set_wind(wind)
+	_flow_mat.set_shader_parameter("wind", wind)
+	_flow_mat.set_shader_parameter("tilt", tilt)
 
 # ---------- Por quadro ----------
 
 func sync(table: Table, delta: float) -> void:
+	traps.sync(table, delta)
 	for disc in _pockets:
 		disc.scale = Vector3(table.pocket_radius, 1.0, table.pocket_radius)
 	for b in table.balls:
@@ -331,6 +672,17 @@ func _process(delta: float) -> void:
 		var t := Time.get_ticks_msec() / 1000.0
 		basis = basis.rotated(Vector3.UP, sin(t * 0.9) * 0.05 * _drunk).rotated(_view.basis.z, sin(t * 0.6) * 0.07 * _drunk)
 	camera.transform = Transform3D(basis, _view.origin + jitter)
+	_update_dof()
+
+## Desfoque de fundo só nos menus (o bar vira pano de fundo e o letreiro salta) e na bebedeira.
+## Na partida, não: no renderizador de celular (Mobile) o desfoque de longe borrou a tela inteira
+## nos testes, mesa junto, e a mesa tem que estar sempre nítida. Barato: só propriedades.
+func _update_dof() -> void:
+	var attr: CameraAttributesPractical = camera.attributes
+	attr.dof_blur_far_enabled = orbit or _drunk > 0.05
+	attr.dof_blur_far_distance = lerpf(_view.origin.length() + 0.9, 0.9, _drunk) # a mesa fica na origem
+	attr.dof_blur_far_transition = lerpf(2.5, 1.5, _drunk)
+	attr.dof_blur_amount = (0.03 if orbit else 0.04) + 0.1 * _drunk
 
 func _camera_target(delta: float) -> Transform3D:
 	var eye: Vector3
@@ -354,6 +706,14 @@ func _camera_target(delta: float) -> Transform3D:
 		eye = Vector3(cos(_orbit_angle) * 2.7, 1.1, sin(_orbit_angle) * 2.1)
 		look = Vector3(0, -0.05, 0)
 		_fov = 55.0
+	elif spectating and not placing:
+		# Do outro lado da mesa, olhando o adversário de frente enquanto ele mira e taca.
+		# A luminária (camada do teto) ficaria bem na frente do rosto dele: some só nessa vista.
+		camera.cull_mask = all_layers & ~(1 << (Bar.CEILING_LAYER - 1))
+		var opposite := -_spectate_from.normalized()
+		eye = Vector3(opposite.x * 2.0, 0.95, opposite.y * 1.6)
+		look = Vector3(_spectate_from.x * 0.55, 0.2, _spectate_from.y * 0.55)
+		_fov = 50.0
 	elif placing or cam_mode != Cam.FIRST:
 		# Luminária e bandeirinhas (camada 2) sumiriam na frente da mesa vista de cima.
 		camera.cull_mask = all_layers & ~(1 << (Bar.CEILING_LAYER - 1))
@@ -362,8 +722,11 @@ func _camera_target(delta: float) -> Transform3D:
 			eye = Vector3(0, 2.6, 0.01)
 			look = Vector3(0, 0, 0.05)
 		else:
-			eye = Vector3(0, 2.0, 1.55)
-			look = Vector3(0, 0, 0.1)
+			# Mais baixa e mais afastada: a mesa inteira cabe e o boteco aparece atrás (balcão,
+			# banquetas, radiola). Quase de cima a partida virava um tabuleiro sem lugar nenhum.
+			eye = Vector3(0, 1.55, 1.95)
+			look = Vector3(0, -0.1, -0.1)
+			_fov = 50.0
 	else:
 		var dir := Vector3(_aim_dir.x, 0, _aim_dir.y)
 		var from := Vector3(_aim_from.x, Table.R, _aim_from.y)
@@ -381,11 +744,7 @@ func set_drunk(amount: float) -> void:
 	_drunk = amount
 	if _vignette:
 		_vignette.set_shader_parameter("amount", amount)
-	var attr: CameraAttributesPractical = camera.attributes
-	attr.dof_blur_far_enabled = amount > 0.05
-	attr.dof_blur_far_distance = lerpf(6.0, 0.9, amount)
-	attr.dof_blur_far_transition = 1.5
-	attr.dof_blur_amount = 0.04 + 0.1 * amount
+	_update_dof()
 
 func cycle_camera() -> String:
 	cam_mode = (cam_mode + 1) % CAM_NAMES.size()
@@ -403,9 +762,16 @@ func _line(node: MeshInstance3D, from: Vector2, to: Vector2, color: Color) -> vo
 	node.rotation = Vector3(0, -d.angle(), 0)
 	node.scale = Vector3(maxf(d.length(), 0.001), 1, 1)
 	node.material_override.albedo_color = color
+	var i := _lines.find(node)
+	if i >= 0: # contorno escuro: a linha aparece em qualquer pano (azul, juta, verde)
+		var under := _under[i]
+		under.visible = node.visible
+		under.position = node.position - Vector3(0, 0.0005, 0)
+		under.rotation = node.rotation
+		under.scale = Vector3(node.scale.x + 0.01, 1, 1)
 
 func hide_aim() -> void:
-	for node in _lines:
+	for node in _lines + _under:
 		node.visible = false
 	_ghost.visible = false
 	_stick.visible = false
@@ -432,7 +798,7 @@ func strike() -> float:
 		tw.tween_callback(func(): _stick.visible = false)
 		return COCK
 	var tip_gap := _stick.position.distance_to(Vector3(_aim_from.x, _stick.position.y, _aim_from.y)) - 0.555
-	tw.tween_property(_stick, "position", _stick.position + dir * tip_gap, 0.06)
+	tw.tween_property(_stick, "position", _stick.position + dir * tip_gap, clampf(0.06 + tip_gap * 0.12, 0.06, 0.16))
 	if _built == "ouro" and fx:
 		tw.tween_callback(func():
 			fx.burst(Vector3(_aim_from.x, Table.R, _aim_from.y), Color("ffd60a"), 28, 1.0, 0.035)
@@ -471,7 +837,7 @@ func show_aim(table: Table, dir: Vector2, power: float, level: int, english := V
 	hide_aim()
 	var plan := table.predict(dir, english, mini(level, 2))
 	var path: PackedVector2Array = plan.path
-	var white := Color.WHITE if mood == 0 else Color("e0aaff")
+	var white := Color.WHITE
 	var used := 0
 	for i in path.size() - 1:
 		_line(_lines[used], path[i], path[i + 1], white)
@@ -532,6 +898,28 @@ func react(e: Dictionary) -> void:
 				fx.burst(p, color, 30, 1.4, 0.06)
 				fx.popup("BRANCA!" if cue else "+1", p + Vector3(0, 0.1, 0), color)
 				fx.flash(color, 0.12)
+		"trap":
+			var k := clampf(e.speed / 2.5, 0.1, 1.0)
+			match e.look:
+				"copo", "garrafa":
+					sfx.play("clink", 0.25 + k * 0.6, 1.0 + randf() * 0.2)
+				_:
+					sfx.play("rail", 0.2 + k * 0.6, 0.7)
+			if _table:
+				traps.bump(_table, e.pos)
+			if fancy and e.look == "caranguejo":
+				fx.popup("AI!", p + Vector3(0, 0.12, 0), Color("e85d04"), 0.8)
+		"warp":
+			sfx.play("magic", 0.5, 1.4)
+			fx.burst(p, Color("c77dff"), 20, 0.9, 0.04)
+			var out := Vector3(e.to.x, Table.R, e.to.y)
+			fx.burst(out, Color("c77dff"), 20, 0.9, 0.04)
+			if fancy:
+				fx.popup("VUPT!", out + Vector3(0, 0.12, 0), Color("c77dff"), 0.9)
+		"golden":
+			sfx.play("magic", 0.7)
+			fx.burst(p, Color("ffd60a"), 40, 1.6, 0.07)
+			fx.popup("CORINGA!", p + Vector3(0, 0.15, 0), Color("ffd60a"), 1.2)
 		"blast":
 			sfx.play("boom", 1.0)
 			fx.shockwave(p, Color("ff7b00"), 0.7)

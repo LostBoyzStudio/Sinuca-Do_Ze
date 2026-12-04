@@ -17,8 +17,23 @@ var pocket_radius := 0.065
 var friction := 0.45
 var magnet := 0.0
 var blast := 0.0
+# Regras dos mundos do roguelite (valores neutros = mesa normal do bar).
+var wind := Vector2.ZERO ## Brisa da praia: aceleração constante nas bolas que estão rolando.
+var tilt := Vector2.ZERO ## Mesa torta do arraial: idem, a ladeira puxa as bolas que rolam.
+var bounce := RAIL_BOUNCE ## Quanto a tabela devolve (Lua: mais elástica).
+var cue_drag := 0.0 ## Bota de Astronauta: atrito extra só na branca.
+var kick := 0.0 ## Quentão: a branca empurra mais forte as bolas que acerta.
+var golden := -1 ## Caçapa Coringa: índice da caçapa dourada (-1 = nenhuma).
+var golden_pots := 0 ## Bolas que caíram na caçapa dourada nesta tacada.
 ## Efeito da branca: x = lado (+ direita), y = altura (+ em cima segue, - embaixo volta).
 var spin := Vector2.ZERO
+## Armadilhas do roguelite (copo, poça, caranguejo, bombinha, cratera...). Cada uma é um
+## dicionário {kind, pos, r, power, look, alive}; quem cria é place_trap(), a partir dos dados
+## (scripts/dados/armadilha_dados.gd). O 3D só desenha (scripts/armadilhas.gd).
+enum Trap { POST, STICKY, CRITTER, BOMB, PORTAL }
+var traps: Array = []
+var closed: Array = [] ## Caçapas tampadas (índices de pockets()): a cartola do Avarento, a coroa do Rei.
+var _clock := 0.0 ## Tempo de bola rolando: o bicho só anda enquanto a mesa está viva.
 # Registro da tacada atual
 var first_hit := -1
 var potted: Array = []
@@ -29,6 +44,17 @@ var events: Array = []
 func pockets() -> Array:
 	return [Vector2(-HALF_W, -HALF_H), Vector2(0, -HALF_H - 0.012), Vector2(HALF_W, -HALF_H),
 		Vector2(-HALF_W, HALF_H), Vector2(0, HALF_H + 0.012), Vector2(HALF_W, HALF_H)]
+
+## Caçapas abertas (sem cartola em cima). Na tampada a bola bate como numa tabela.
+func open_pockets() -> Array:
+	if closed.is_empty():
+		return pockets()
+	var list: Array = []
+	var all := pockets()
+	for i in all.size():
+		if not closed.has(i):
+			list.append(all[i])
+	return list
 
 func add_ball(num: int, pos: Vector2) -> void:
 	balls.append({"num": num, "pos": pos, "vel": Vector2.ZERO, "alive": true})
@@ -43,6 +69,7 @@ func shoot(dir: Vector2, power: float, english := Vector2.ZERO) -> void:
 	first_hit = -1
 	potted = []
 	blast_used = false
+	golden_pots = 0
 	spin = english.limit_length(1.0)
 	ball(0).vel = dir.normalized() * clampf(power, 0.05, 1.0) * MAX_SPEED
 	events.append({"t": "cue", "pos": ball(0).pos, "power": power})
@@ -56,21 +83,28 @@ func moving() -> bool:
 func step(delta: float) -> void:
 	var dt := delta / SUBSTEPS
 	for i in SUBSTEPS:
+		_clock += dt
+		_walk_critters(dt)
 		_move(dt)
 		_collide()
+		_hit_traps()
 
 func _move(dt: float) -> void:
 	for b in balls:
 		if not b.alive or b.vel == Vector2.ZERO:
 			continue
 		b.pos += b.vel * dt
+		# Vento e ladeira só empurram quem já rola (bola parada fica parada, senão a vez nunca acaba).
+		# O roguelite garante que essa força é menor que o atrito, então a bola sempre acaba parando.
+		b.vel += (wind + tilt) * dt
 		var speed: float = b.vel.length()
-		var new_speed := maxf(0.0, speed - (friction + speed * 0.25) * dt)
+		var drag := friction + (cue_drag if b.num == 0 else 0.0) + _sticky(b.pos)
+		var new_speed := maxf(0.0, speed - (drag + speed * 0.25) * dt)
 		b.vel = b.vel * (new_speed / speed) if new_speed > 0.01 else Vector2.ZERO
 		if b.num == 0:
 			spin *= exp(-speed * dt * 0.4) # o efeito se gasta conforme a branca rola
 		var mouth = null
-		for p in pockets():
+		for p in open_pockets():
 			var dist: float = b.pos.distance_to(p)
 			if dist < pocket_radius:
 				_pot(b, p)
@@ -91,22 +125,25 @@ func _move(dt: float) -> void:
 			if absf(b.pos[axis]) > limit:
 				b.pos[axis] = signf(b.pos[axis]) * limit
 				events.append({"t": "rail", "pos": b.pos, "speed": absf(b.vel[axis])})
-				b.vel = bank(b.vel, axis, spin.x if b.num == 0 else 0.0)
+				b.vel = bank(b.vel, axis, spin.x if b.num == 0 else 0.0, bounce)
 				if b.num == 0:
 					spin.x *= SIDE_KEEP
 
 ## Rebote na tabela. O efeito lateral empurra a bola para o lado do efeito
 ## (visto por quem tacou), proporcional à força com que ela bateu.
-static func bank(v: Vector2, axis: int, side: float) -> Vector2:
+static func bank(v: Vector2, axis: int, side: float, k := RAIL_BOUNCE) -> Vector2:
 	var right := v.rotated(PI * 0.5)
 	var push := absf(v[axis]) * side * SIDE_K
-	v[axis] *= -RAIL_BOUNCE
+	v[axis] *= -k
 	v[1 - axis] += signf(right[1 - axis]) * push
 	return v
 
 func _pot(b: Dictionary, pocket: Vector2) -> void:
 	b.alive = false
 	events.append({"t": "pot", "pos": b.pos, "num": b.num, "speed": b.vel.length(), "pocket": pocket})
+	if golden >= 0 and b.num != 0 and pockets()[golden].distance_to(pocket) < 0.001:
+		golden_pots += 1
+		events.append({"t": "golden", "pos": pocket})
 	b.vel = Vector2.ZERO
 	potted.append(b.num)
 
@@ -149,6 +186,9 @@ func _collide() -> void:
 			var impulse := n * rel * 0.975
 			a.vel -= impulse
 			b.vel += impulse
+			if kick > 0.0 and (a.num == 0) != (b.num == 0): # Quentão: a bola acertada sai mais forte
+				var other: Dictionary = b if a.num == 0 else a
+				other.vel += (n if a.num == 0 else -n) * rel * kick
 			a.pos += a.vel * back # devolve o tempo que voltamos, já com as velocidades novas
 			b.pos += b.vel * back
 			if first_hit == -1 and (a.num == 0 or b.num == 0):
@@ -168,6 +208,126 @@ func _explode(center: Vector2) -> void:
 		if b.alive and b.num != 0 and d < 0.3:
 			b.vel += (b.pos - center).normalized() * blast * (1.0 - d / 0.3)
 
+# ---------- Armadilhas ----------
+
+## Põe uma armadilha num lugar livre e justo: longe das caçapas, das bolas, das outras armadilhas
+## e da linha da saída (a primeira tacada nunca fica bloqueada). Devolve {} se não coube.
+func place_trap(kind: int, r: float, power := 1.0, look := "") -> Dictionary:
+	for attempt in 400:
+		var p := Vector2(randf_range(-HALF_W + 0.2, HALF_W - 0.2), randf_range(-HALF_H + 0.15, HALF_H - 0.15))
+		if not _trap_spot_ok(p, r, kind):
+			continue
+		var t := {"kind": kind, "pos": p, "vel": Vector2.ZERO, "r": r, "power": power, "look": look, "alive": true}
+		if kind == Trap.CRITTER: # atravessa a mesa no sentido curto, de lá para cá
+			t.a = Vector2(p.x, -HALF_H + 0.1)
+			t.b = Vector2(p.x, HALF_H - 0.1)
+			t.phase = acos(clampf(1.0 - 2.0 * inverse_lerp(t.a.y, t.b.y, p.y), -1.0, 1.0))
+		traps.append(t)
+		return t
+	return {}
+
+## Duas crateras ligadas: a bola que entra numa sai pela outra, com a mesma velocidade.
+func place_portals(r: float, look := "") -> void:
+	var a := place_trap(Trap.PORTAL, r, 1.0, look)
+	var b := place_trap(Trap.PORTAL, r, 1.0, look)
+	if a.is_empty() or b.is_empty():
+		traps.erase(a)
+		traps.erase(b)
+		return
+	a.partner = traps.find(b)
+	b.partner = traps.find(a)
+
+func _trap_spot_ok(p: Vector2, r: float, kind: int) -> bool:
+	for q in pockets():
+		if q.distance_to(p) < 0.24 + r:
+			return false
+	var room := r + R + (0.0 if kind == Trap.STICKY else 0.07)
+	for b in balls:
+		if b.alive and b.pos.distance_to(p) < room:
+			return false
+	for t in traps:
+		if t.pos.distance_to(p) < r + t.r + 0.1:
+			return false
+	# Linha da saída (da branca até o triângulo): só a poça pode ficar nela.
+	if kind != Trap.STICKY and absf(p.y) < r + 0.08 and p.x > -0.85 and p.x < 0.62:
+		return false
+	return true
+
+## Armadilhas que a bola não atravessa (a mira e o bot também olham para elas).
+static func is_solid(t: Dictionary) -> bool:
+	return t.alive and (t.kind == Trap.POST or t.kind == Trap.CRITTER or t.kind == Trap.BOMB)
+
+func _sticky(p: Vector2) -> float:
+	var extra := 0.0
+	for t in traps:
+		if t.kind == Trap.STICKY and p.distance_to(t.pos) < t.r:
+			extra += t.power
+	return extra
+
+func _walk_critters(dt: float) -> void:
+	for t in traps:
+		if t.kind != Trap.CRITTER or not t.alive:
+			continue
+		var w: float = 1.6 * t.power # rad/s: uma travessia em ~2 s
+		var k := 0.5 - 0.5 * cos(t.phase + _clock * w)
+		var now: Vector2 = t.a.lerp(t.b, k)
+		t.vel = (now - t.pos) / dt
+		t.pos = now
+
+func _hit_traps() -> void:
+	for b in balls:
+		if not b.alive:
+			continue
+		if b.has("warp") and traps[b.warp].pos.distance_to(b.pos) > traps[b.warp].r + R:
+			b.erase("warp") # saiu da cratera de chegada: pode entrar de novo
+		for i in traps.size():
+			var t: Dictionary = traps[i]
+			if not t.alive:
+				continue
+			var d: Vector2 = b.pos - t.pos
+			var dist := d.length()
+			if t.kind == Trap.PORTAL:
+				if dist < t.r * 0.7 and b.get("warp", -1) != i and t.has("partner"):
+					var out: Dictionary = traps[t.partner]
+					b.pos = out.pos
+					b.warp = t.partner
+					events.append({"t": "warp", "pos": t.pos, "to": out.pos, "num": b.num})
+				continue
+			if not is_solid(t) or dist >= t.r + R or dist == 0.0:
+				continue
+			var n := d / dist
+			b.pos = t.pos + n * (t.r + R) # desgruda
+			var vn: float = (b.vel - t.vel).dot(n)
+			if vn >= 0.0:
+				continue
+			b.vel -= n * vn * 1.65 # devolve 65%: copo e balde não são tabela
+			events.append({"t": "trap", "pos": t.pos + n * t.r, "speed": -vn, "look": t.look, "num": b.num})
+			if t.kind == Trap.BOMB and -vn > 0.15:
+				t.alive = false
+				_boom(t.pos, t.power)
+
+## Bombinha junina: empurra tudo em volta (a bola que acendeu também).
+func _boom(center: Vector2, power: float) -> void:
+	events.append({"t": "blast", "pos": center})
+	for b in balls:
+		var d: float = b.pos.distance_to(center)
+		if b.alive and d < 0.38:
+			b.vel += (b.pos - center).normalized() * power * 1.3 * (1.0 - d / 0.38)
+
+## Distância até a primeira armadilha sólida no caminho (INF se nenhuma).
+func _cast_trap(from: Vector2, d: Vector2) -> float:
+	var best := INF
+	for t in traps:
+		if not is_solid(t):
+			continue
+		var rel: Vector2 = t.pos - from
+		var along := rel.dot(d)
+		var reach: float = pow(t.r + R, 2.0)
+		var miss := rel.length_squared() - along * along
+		if along > 0.0 and miss < reach:
+			best = minf(best, along - sqrt(reach - miss))
+	return best
+
 # ---------- Previsão (mira) ----------
 
 ## Caminho da branca (rebatendo em até `banks` tabelas), bola fantasma no contato, rumo da
@@ -178,10 +338,15 @@ func predict(dir: Vector2, english: Vector2, banks: int) -> Dictionary:
 	var d := dir.normalized()
 	var side := english.x
 	var out := {"path": PackedVector2Array([pos]), "ghost": null, "target": PackedVector2Array(),
-		"after": PackedVector2Array(), "pocket": false}
+		"after": PackedVector2Array(), "pocket": false, "blocked": false}
 	for i in banks + 1:
 		var wall := _trace(pos, d)
 		var hit := _cast(pos, d, pos.distance_to(wall.to))
+		var block := _cast_trap(pos, d)
+		if block < hit.t: # um copo (ou caranguejo) no caminho: a linha para nele
+			out.path.append(pos + d * block)
+			out.blocked = true
+			return out
 		if not hit.ball.is_empty():
 			var ghost: Vector2 = pos + d * hit.t
 			out.path.append(ghost)
@@ -201,7 +366,7 @@ func predict(dir: Vector2, english: Vector2, banks: int) -> Dictionary:
 		out.path.append(wall.to)
 		if wall.pocket:
 			return out
-		d = bank(d, wall.axis, side).normalized()
+		d = bank(d, wall.axis, side, bounce).normalized()
 		side *= SIDE_KEEP
 		pos = wall.to
 	return out
@@ -219,13 +384,13 @@ func _trace(from: Vector2, d: Vector2) -> Dictionary:
 				axis = k
 	var to := from + d * t
 	var r2 := pocket_radius * pocket_radius
-	for p in pockets():
+	for p in open_pockets():
 		var rel: Vector2 = p - from
 		var along := rel.dot(d)
 		var miss := rel.length_squared() - along * along
 		if along > 0.0 and along < t + pocket_radius and miss < r2:
 			return {"to": from + d * maxf(0.0, along - sqrt(r2 - miss)), "axis": axis, "pocket": true}
-	for p in pockets():
+	for p in open_pockets():
 		if to.distance_to(p) < pocket_radius * 1.7: # sem tabela na boca da caçapa
 			return {"to": to, "axis": axis, "pocket": true}
 	return {"to": to, "axis": axis, "pocket": false}
@@ -288,6 +453,9 @@ func free_spot(want: Vector2) -> Vector2:
 				ok = false
 		for q in pockets():
 			if q.distance_to(p) < pocket_radius * 1.7:
+				ok = false
+		for t in traps:
+			if (is_solid(t) or t.kind == Trap.PORTAL) and t.pos.distance_to(p) < t.r + R * 1.5:
 				ok = false
 		if ok:
 			return p

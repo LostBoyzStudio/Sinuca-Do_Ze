@@ -285,6 +285,11 @@ func music_volume(step: float) -> void:
 	volume = clampf(snappedf(volume + step, 0.1), 0.0, 1.0)
 	_apply_volume()
 
+## Valor exato (barra de volume): sem arredondar de 10 em 10.
+func set_volume(value: float) -> void:
+	volume = clampf(value, 0.0, 1.0)
+	_apply_volume()
+
 ## Mexe no bus da música; se a cena não tiver bus próprio, mexe só no nó (nunca no Master, que tem os sons da sinuca).
 func _apply_volume() -> void:
 	var db := linear_to_db(maxf(volume, 0.0001))
@@ -303,10 +308,15 @@ func is_off() -> bool:
 func music_status() -> String:
 	if _tracks.is_empty():
 		return "Sem disco na radiola"
-	var song := _tracks[_track].resource_path.get_file().get_basename()
 	if _music_off:
 		return "Desligada"
-	return ("Pausada: " if music.stream_paused else "Tocando: ") + song
+	return ("Pausada: " if music.stream_paused else "Tocando: ") + song_name()
+
+## Nome da faixa atual (o nome do arquivo, sem extensão); "" sem disco.
+func song_name() -> String:
+	if _tracks.is_empty():
+		return ""
+	return _tracks[_track].resource_path.get_file().get_basename()
 
 func _sync_radiola() -> void:
 	view.bar.music_on = not _music_off and not music.stream_paused

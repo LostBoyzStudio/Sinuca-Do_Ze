@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PerkDados" format=3]
+
+[ext_resource type="Script" path="res://scripts/dados/perk_dados.gd" id="1_pp8vh"]
+
+[resource]
+script = ExtResource("1_pp8vh")
+id = "boca"
+nome = "Boca Larga"
+descricao = "Caçapas 12% maiores"
+maximo = 3
+icone = "ball8"

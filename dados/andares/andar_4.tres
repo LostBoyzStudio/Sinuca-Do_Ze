@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AndarDados" format=3]
+
+[ext_resource type="Resource" path="res://dados/mundos/praia.tres" id="1_0q3jy"]
+[ext_resource type="Script" path="res://scripts/dados/andar_dados.gd" id="2_juax7"]
+
+[ext_resource type="PackedScene" path="res://cenas/personagens/avarento.tscn" id="9_rival"]
+
+[resource]
+script = ExtResource("2_juax7")
+mundo = ExtResource("1_0q3jy")
+tipo = 1
+segundo_andar = true
+personagem = ExtResource("9_rival")
+adversario = "O Avarento"
+nivel_do_bot = 1
+chefe = "O Avarento: caçapas apertadas"
+cacapas = 0.85
+bolas = 5
+manha = 2

@@ -12,6 +12,8 @@ O jogo é fornecido "como está", sem garantias de qualquer tipo.
 
 - Efeitos sonoros de sinuca (pasta `fx/`): Pixabay, autores alex_jauk e
   freesound_community, sob a Licença de Conteúdo do Pixabay.
+- Fonte Lilita One (pasta `fonts/`): Juan Montoreano, sob a SIL Open Font License 1.1
+  (texto em `fonts/OFL.txt`).
 - Motor: Godot Engine (licença MIT).
 
 ---

@@ -1,0 +1,187 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mundos/mundo.gd" id="1_35gtv"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/trono.tscn" id="2_43r7q"]
+[ext_resource type="Script" path="res://scripts/mundos/adereco.gd" id="3_xjpkv"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/cratera.tscn" id="4_61huf"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/pedra.tscn" id="5_xppui"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/terra.tscn" id="6_6f0kp"]
+[ext_resource type="Script" path="res://scripts/mundos/gira.gd" id="7_sbvh7"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/ceu_estrelado.tscn" id="8_i6fwk"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/modulo_lunar.tscn" id="9_0bljc"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/bandeira.tscn" id="10_kdplo"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/holofote.tscn" id="11_dsyfv"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_3o1lu"]
+sky_top_color = Color(0.019607844, 0.011764706, 0.05882353, 1)
+sky_horizon_color = Color(0.101960786, 0.0627451, 0.20784314, 1)
+ground_bottom_color = Color(0.019607844, 0.011764706, 0.05882353, 1)
+ground_horizon_color = Color(0.101960786, 0.0627451, 0.20784314, 1)
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="Sky_gpm4y"]
+sky_material = SubResource("ProceduralSkyMaterial_3o1lu")
+
+[sub_resource type="Environment" id="Environment_ltdpj"]
+background_mode = 2
+sky = SubResource("Sky_gpm4y")
+ambient_light_source = 2
+ambient_light_color = Color(0.72156864, 0.76862746, 1, 1)
+ambient_light_energy = 0.45
+glow_enabled = true
+glow_intensity = 0.9
+glow_hdr_threshold = 1.3
+fog_enabled = true
+fog_light_color = Color(0.039215688, 0.023529412, 0.09411765, 1)
+fog_density = 0.006
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.05
+adjustment_saturation = 1.25
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oxmli"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.6039216, 0.6039216, 0.65882355, 1)
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_5ccxy"]
+size = Vector3(80, 0.2, 80)
+
+[node name="Lua" type="Node3D" unique_id=1098585162]
+script = ExtResource("1_35gtv")
+luz_da_mesa = Color(0.9098039, 0.93333334, 1, 1)
+forca_da_luz = 2.6
+luz_da_mesa_segundo_andar = Color(0.9098039, 0.93333334, 1, 1)
+forca_da_luz_segundo_andar = 2.6
+pano = Color(0.2353, 0.2510, 0.3216, 1)
+tabela = Color(0.1725, 0.1843, 0.2471, 1)
+madeira = Color(0.5529412, 0.6, 0.68235296, 1)
+
+[node name="Ceu" type="WorldEnvironment" parent="." unique_id=382213091]
+environment = SubResource("Environment_ltdpj")
+
+[node name="Sol" type="DirectionalLight3D" parent="." unique_id=223224407]
+transform = Transform3D(0.76604444, 0.3686878, -0.52654076, 0, 0.81915206, 0.57357645, 0.6427876, -0.43938506, 0.62750685, 0, 0, 0)
+light_color = Color(0.9098039, 0.93333334, 1, 1)
+light_energy = 1.2
+
+[node name="Andar1" type="Node3D" parent="." unique_id=1657830297]
+
+[node name="Andar2" type="Node3D" parent="." unique_id=722177495]
+
+[node name="Trono" type="Node3D" parent="Andar2" unique_id=110447663 instance=ExtResource("2_43r7q")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0, 0)
+script = ExtResource("3_xjpkv")
+texto = "TRONO DO REI DA MESA"
+cor_do_texto = Color(1, 0.8392157, 0.039215688, 1)
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=161429892]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+material_override = SubResource("StandardMaterial3D_oxmli")
+mesh = SubResource("BoxMesh_5ccxy")
+
+[node name="Crateras" type="Node3D" parent="." unique_id=337114049]
+
+[node name="Cratera" type="Node3D" parent="Crateras" unique_id=1068938148 instance=ExtResource("4_61huf")]
+transform = Transform3D(1.4, 0, 0, 0, 1, 0, 0, 0, 1.4, -4.5, 0, -3)
+
+[node name="Cratera2" type="Node3D" parent="Crateras" unique_id=1739872355 instance=ExtResource("4_61huf")]
+transform = Transform3D(1.8, 0, 0, 0, 1, 0, 0, 0, 1.8, 5, 0, 3.4)
+
+[node name="Cratera3" type="Node3D" parent="Crateras" unique_id=1236316407 instance=ExtResource("4_61huf")]
+transform = Transform3D(0.9, 0, 0, 0, 1, 0, 0, 0, 0.9, 3.6, 0, -4.6)
+
+[node name="Cratera4" type="Node3D" parent="Crateras" unique_id=1825445565 instance=ExtResource("4_61huf")]
+transform = Transform3D(1.1, 0, 0, 0, 1, 0, 0, 0, 1.1, -6, 0, 4.5)
+
+[node name="Cratera5" type="Node3D" parent="Crateras" unique_id=1435840460 instance=ExtResource("4_61huf")]
+transform = Transform3D(0.7, 0, 0, 0, 1, 0, 0, 0, 0.7, -1.5, 0, 5.5)
+
+[node name="Cratera6" type="Node3D" parent="Crateras" unique_id=868351576 instance=ExtResource("4_61huf")]
+transform = Transform3D(2.5, 0, 0, 0, 1, 0, 0, 0, 2.5, 9, 0, -7)
+
+[node name="Cratera7" type="Node3D" parent="Crateras" unique_id=1889606577 instance=ExtResource("4_61huf")]
+transform = Transform3D(3, 0, 0, 0, 1, 0, 0, 0, 3, -10, 0, -9)
+
+[node name="Pedras" type="Node3D" parent="." unique_id=1610043811]
+
+[node name="Pedra" type="Node3D" parent="Pedras" unique_id=1269582999 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.03768324, 0, -0.19432603, 0, 0.18356659, 0, 0.24079162, 0, 0.030411502, 2.3016052, 0, 4.433878)
+
+[node name="Pedra2" type="Node3D" parent="Pedras" unique_id=916640601 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.02515303, 0, -0.33067337, 0, 0.27714306, 0, 0.38855073, 0, 0.021406308, -2.4802904, 0, -3.5272744)
+
+[node name="Pedra3" type="Node3D" parent="Pedras" unique_id=726032784 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.14634629, 0, 0.036904756, 0, 0.11167728, 0, -0.0313135, 0, -0.17247748, -4.2918634, 0, -5.2736936)
+
+[node name="Pedra4" type="Node3D" parent="Pedras" unique_id=348868391 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.12401996, 0, 0.35194302, 0, 0.23835444, 0, -0.329889, 0, 0.13231105, 7.0132065, 0, -6.690775)
+
+[node name="Pedra5" type="Node3D" parent="Pedras" unique_id=1170150336 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.24975891, 0, -0.035220925, 0, 0.18272714, 0, 0.0375666, 0, -0.23416385, -3.446868, 0, 2.5867763)
+
+[node name="Pedra6" type="Node3D" parent="Pedras" unique_id=655704856 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.3185415, 0, 0.20317891, 0, 0.23596442, 0, -0.21021251, 0, -0.30788326, -6.4763603, 0, -6.2048163)
+
+[node name="Pedra7" type="Node3D" parent="Pedras" unique_id=354922041 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.00045359592, 0, -0.1123689, 0, 0.08107691, 0, 0.1221441, 0, -0.0004172946, 2.9905882, 0, -3.8832505)
+
+[node name="Pedra8" type="Node3D" parent="Pedras" unique_id=1477774383 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.13593102, 0, -0.25098044, 0, 0.15712267, 0, 0.2424908, 0, -0.14068998, -7.464882, 0, 8.751095)
+
+[node name="Pedra9" type="Node3D" parent="Pedras" unique_id=1438008393 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.08870501, 0, 0.105353214, 0, 0.07473372, 0, -0.09545375, 0, -0.09790457, -4.778815, 0, 3.0052984)
+
+[node name="Pedra10" type="Node3D" parent="Pedras" unique_id=117809587 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.098160736, 0, -0.12525658, 0, 0.085803874, 0, 0.113705724, 0, 0.108132444, 3.835309, 0, -2.979251)
+
+[node name="Pedra11" type="Node3D" parent="Pedras" unique_id=1322259135 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.2321881, 0, 0.12546092, 0, 0.20674713, 0, -0.12048633, 0, 0.24177459, -2.9441383, 0, -5.760999)
+
+[node name="Pedra12" type="Node3D" parent="Pedras" unique_id=49828209 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.32718194, 0, 0.017513704, 0, 0.2610448, 0, -0.016255243, 0, -0.352512, -8.572661, 0, 5.61859)
+
+[node name="Pedra13" type="Node3D" parent="Pedras" unique_id=1039584956 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.13552941, 0, -0.18332778, 0, 0.14109795, 0, 0.18843403, 0, 0.13185678, -1.5990839, 0, 8.295881)
+
+[node name="Pedra14" type="Node3D" parent="Pedras" unique_id=1034970648 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.37488902, 0, -0.033204883, 0, 0.21921149, 0, 0.027814716, 0, 0.44753817, 2.7358854, 0, -4.38445)
+
+[node name="Pedra15" type="Node3D" parent="Pedras" unique_id=616959783 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.25587073, 0, 0.027649388, 0, 0.14134897, 0, -0.030601064, 0, 0.2311903, -2.5196655, 0, -3.1967998)
+
+[node name="Pedra16" type="Node3D" parent="Pedras" unique_id=523150085 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.057070404, 0, -0.3197907, 0, 0.22540665, 0, 0.27845785, 0, -0.06554164, -5.3334374, 0, 8.711206)
+
+[node name="Pedra17" type="Node3D" parent="Pedras" unique_id=1408625825 instance=ExtResource("5_xppui")]
+transform = Transform3D(0.13480361, 0, 0.10500076, 0, 0.11288179, 0, -0.108153075, 0, 0.13087451, 5.188455, 0, 8.769399)
+
+[node name="Pedra18" type="Node3D" parent="Pedras" unique_id=2048364238 instance=ExtResource("5_xppui")]
+transform = Transform3D(-0.07141633, 0, 0.23153532, 0, 0.15097202, 0, -0.28148636, 0, -0.058743175, 3.8707933, 0, -0.31537604)
+
+[node name="Terra" type="Node3D" parent="." unique_id=2075661178 instance=ExtResource("6_6f0kp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 9.81, -26)
+script = ExtResource("7_sbvh7")
+
+[node name="CeuEstrelado" type="Node3D" parent="." unique_id=505174435 instance=ExtResource("8_i6fwk")]
+
+[node name="Pecas" type="Node3D" parent="." unique_id=431817850]
+
+[node name="ModuloLunar" type="Node3D" parent="Pecas" unique_id=1905461490 instance=ExtResource("9_0bljc")]
+transform = Transform3D(0.921061, 0, 0.38941833, 0, 1, 0, -0.38941833, 0, 0.921061, 4.6, 0, -2.2)
+
+[node name="Bandeira" type="Node3D" parent="Pecas" unique_id=929683860 instance=ExtResource("10_kdplo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -2.4)
+script = ExtResource("3_xjpkv")
+cor = Color(0.9372549, 0.13725491, 0.23529412, 1)
+texto = "ZÉ"
+cor_do_texto = Color(1, 0.8392157, 0.039215688, 1)
+
+[node name="Holofote" type="Node3D" parent="Pecas" unique_id=639625341 instance=ExtResource("11_dsyfv")]
+transform = Transform3D(-0.5766833, 0, 0.8169678, 0, 1, 0, -0.8169678, 0, -0.5766833, -3.4, 0, 2.4)
+
+[node name="LugarDoAdversario" type="Marker3D" parent="." unique_id=1390037053]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, -1.3)

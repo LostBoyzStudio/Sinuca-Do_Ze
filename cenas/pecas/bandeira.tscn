@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mundos/adereco.gd" id="1_36tqo"]
+[ext_resource type="Script" path="res://scripts/mundos/balanca.gd" id="2_4x3xm"]
+[ext_resource type="FontFile" path="res://fonts/AlfaSlabOne-Regular.woff2" id="3_2dpgk"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ly6wo"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+grow = true
+grow_amount = 0.006
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_njt0j"]
+next_pass = SubResource("StandardMaterial3D_ly6wo")
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.87058824, 0.8862745, 0.9019608, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wc4or"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 1.8
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_csr0x"]
+resource_local_to_scene = true
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.9372549, 0.13725491, 0.23529412, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_nmdpe"]
+size = Vector3(0.9, 0.55, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ag1hm"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_y5q7n"]
+size = Vector3(0.91599995, 0.566, 0.036)
+
+[node name="Bandeira" type="Node3D" unique_id=929683860]
+script = ExtResource("1_36tqo")
+cor = Color(0.9372549, 0.13725491, 0.23529412, 1)
+texto = "ZÉ"
+cor_do_texto = Color(1, 0.8392157, 0.039215688, 1)
+
+[node name="Mastro" type="MeshInstance3D" parent="." unique_id=206199410]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.9, 0)
+material_override = SubResource("StandardMaterial3D_njt0j")
+mesh = SubResource("CylinderMesh_wc4or")
+
+[node name="Pano" type="Node3D" parent="." unique_id=621622098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 1.5, 0)
+script = ExtResource("2_4x3xm")
+eixo = Vector3(0, 1, 0)
+angulo = 0.08
+velocidade = 1.2
+
+[node name="Tecido" type="MeshInstance3D" parent="Pano" unique_id=336730964 groups=["cor"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, 0)
+material_override = SubResource("StandardMaterial3D_csr0x")
+mesh = SubResource("BoxMesh_nmdpe")
+
+[node name="Contorno" type="MeshInstance3D" parent="Pano/Tecido" unique_id=806397120]
+material_override = SubResource("StandardMaterial3D_ag1hm")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_y5q7n")
+
+[node name="Placa" type="Label3D" parent="Pano" unique_id=905683509]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, 0.02)
+pixel_size = 0.004
+outline_modulate = Color(0.11372549, 0.0627451, 0.1254902, 1)
+font = ExtResource("3_2dpgk")
+font_size = 70
+outline_size = 18

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="AndarDados" format=3]
+
+[ext_resource type="Resource" path="res://dados/mundos/buteco.tres" id="1_vagfm"]
+[ext_resource type="Script" path="res://scripts/dados/andar_dados.gd" id="2_ea4h8"]
+
+[resource]
+script = ExtResource("2_ea4h8")
+mundo = ExtResource("1_vagfm")
+bolas = 5

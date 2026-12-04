@@ -8,6 +8,8 @@ extends Node3D
 const CEILING_LAYER := 2
 
 var music_on := true ## A radiola só gira e pulsa com o som ligado.
+## Fora do bar (mundos do roguelite): quem cuida da luz e do céu é o worlds.gd.
+var outdoor := false
 var _time := 0.0
 var _mood := 0
 var _goals := [2, 1]
@@ -44,6 +46,8 @@ func _process(delta: float) -> void:
 ## 0 = clássico, 1 = roguelite, 2 = chefe.
 func set_mood(mood: int) -> void:
 	_mood = mood
+	if outdoor:
+		return
 	var lamp: Color = [Color("ffd9a0"), Color("e9b8ff"), Color("ff4040")][mood]
 	var fog: Color = [Color("5a3d2b"), Color("3c2a5d"), Color("5a0d1a")][mood]
 	var ambient: Color = [Color("ffe2c2"), Color("d9c8ff"), Color("ff9a9a")][mood]
@@ -51,6 +55,9 @@ func set_mood(mood: int) -> void:
 	tw.tween_property(_lamp, "light_color", lamp, 0.8)
 	tw.tween_property(_env, "fog_light_color", fog, 0.8)
 	tw.tween_property(_env, "ambient_light_color", ambient, 0.8)
+
+func current_mood() -> int:
+	return _mood
 
 ## Posição de um marcador da cena (%Assento, %LugarDaGarrafa, %MiraRadiola): mover o marcador no editor muda o jogo.
 func spot(marker: String) -> Vector3:

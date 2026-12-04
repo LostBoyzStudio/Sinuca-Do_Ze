@@ -1,0 +1,307 @@
+[gd_scene format=3]
+
+[ext_resource type="FontFile" path="res://fonts/Shrikhand-Regular.woff2" id="1_kij5q"]
+[ext_resource type="FontFile" path="res://fonts/AlfaSlabOne-Regular.woff2" id="2_k372o"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jnh14"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.9137255, 0.7254902, 0.15686275, 1)
+roughness = 0.8
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_0lcbm"]
+size = Vector3(1, 0.8, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_67oye"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fch5u"]
+size = Vector3(1.016, 0.816, 0.046)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_elfq0"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.7019608, 0.14901961, 0.11764706, 1)
+roughness = 0.8
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_e2t0j"]
+size = Vector3(0.88, 0.012, 0.004)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0py2l"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.7019608, 0.14901961, 0.11764706, 1)
+roughness = 0.8
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_2mev5"]
+size = Vector3(0.88, 0.012, 0.004)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_27iny"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.7019608, 0.14901961, 0.11764706, 1)
+roughness = 0.8
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_4p3gh"]
+size = Vector3(0.012, 0.69, 0.004)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l022j"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.7019608, 0.14901961, 0.11764706, 1)
+roughness = 0.8
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_mk7a1"]
+size = Vector3(0.012, 0.69, 0.004)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_esea1"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.6039216, 0.6039216, 0.6039216, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_g3uyp"]
+top_radius = 0.012
+bottom_radius = 0.012
+height = 0.02
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a0qmy"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.6039216, 0.6039216, 0.6039216, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_16t07"]
+top_radius = 0.012
+bottom_radius = 0.012
+height = 0.02
+radial_segments = 20
+
+[node name="TabelaDePrecos" type="Node3D" unique_id=404182777]
+
+[node name="Tabua" type="MeshInstance3D" parent="." unique_id=827754876]
+material_override = SubResource("StandardMaterial3D_jnh14")
+mesh = SubResource("BoxMesh_0lcbm")
+
+[node name="@MeshInstance3D@4" type="MeshInstance3D" parent="Tabua" unique_id=346025290]
+material_override = SubResource("StandardMaterial3D_67oye")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_fch5u")
+
+[node name="Filete" type="MeshInstance3D" parent="." unique_id=1745604246]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.345, 0.017)
+material_override = SubResource("StandardMaterial3D_elfq0")
+mesh = SubResource("BoxMesh_e2t0j")
+
+[node name="Filete2" type="MeshInstance3D" parent="." unique_id=858185979]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.345, 0.017)
+material_override = SubResource("StandardMaterial3D_0py2l")
+mesh = SubResource("BoxMesh_2mev5")
+
+[node name="Filete3" type="MeshInstance3D" parent="." unique_id=2003175900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.44, 0, 0.017)
+material_override = SubResource("StandardMaterial3D_27iny")
+mesh = SubResource("BoxMesh_4p3gh")
+
+[node name="Filete4" type="MeshInstance3D" parent="." unique_id=1718649687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 0, 0.017)
+material_override = SubResource("StandardMaterial3D_l022j")
+mesh = SubResource("BoxMesh_mk7a1")
+
+[node name="TituloSombra" type="Label3D" parent="." unique_id=2119289310]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00756, 0.229416, 0.016999999)
+pixel_size = 0.0021
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 1)
+text = "Tabela"
+font = ExtResource("1_kij5q")
+font_size = 72
+outline_size = 0
+
+[node name="Titulo" type="Label3D" parent="." unique_id=157382111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.018)
+pixel_size = 0.0021
+render_priority = 1
+modulate = Color(0.7019608, 0.14901961, 0.11764706, 1)
+text = "Tabela"
+font = ExtResource("1_kij5q")
+font_size = 72
+outline_size = 0
+
+[node name="Item1" type="Label3D" parent="." unique_id=495412070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39, 0.1, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 1)
+text = "Pinga"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 0
+
+[node name="Preco1" type="Label3D" parent="." unique_id=1859285118]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, 0.1, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.7019608, 0.14901961, 0.11764706, 1)
+text = "3,00"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 2
+
+[node name="Pontos1" type="Label3D" parent="." unique_id=250900351]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.09, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 0.45)
+text = ". . . . . . . . ."
+font = ExtResource("2_k372o")
+font_size = 26
+outline_size = 0
+
+[node name="Item2" type="Label3D" parent="." unique_id=1967550340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39, 0.005, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 1)
+text = "Cerveja"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 0
+
+[node name="Preco2" type="Label3D" parent="." unique_id=321910878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, 0.005, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.7019608, 0.14901961, 0.11764706, 1)
+text = "9,00"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 2
+
+[node name="Pontos2" type="Label3D" parent="." unique_id=1702485049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.005, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 0.45)
+text = ". . . . . . . . ."
+font = ExtResource("2_k372o")
+font_size = 26
+outline_size = 0
+
+[node name="Item3" type="Label3D" parent="." unique_id=559877588]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39, -0.09, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 1)
+text = "Ovo colorido"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 0
+
+[node name="Preco3" type="Label3D" parent="." unique_id=736967878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, -0.09, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.7019608, 0.14901961, 0.11764706, 1)
+text = "2,50"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 2
+
+[node name="Pontos3" type="Label3D" parent="." unique_id=888386858]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.1, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 0.45)
+text = ". . . . . . . . ."
+font = ExtResource("2_k372o")
+font_size = 26
+outline_size = 0
+
+[node name="Item4" type="Label3D" parent="." unique_id=1899199810]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39, -0.185, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 1)
+text = "Torresmo"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 0
+
+[node name="Preco4" type="Label3D" parent="." unique_id=68427068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, -0.185, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.7019608, 0.14901961, 0.11764706, 1)
+text = "12,00"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 2
+
+[node name="Pontos4" type="Label3D" parent="." unique_id=682197374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.195, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 0.45)
+text = ". . . . . . . . ."
+font = ExtResource("2_k372o")
+font_size = 26
+outline_size = 0
+
+[node name="Item5" type="Label3D" parent="." unique_id=406112606]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39, -0.28, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 1)
+text = "Ficha da sinuca"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 0
+
+[node name="Preco5" type="Label3D" parent="." unique_id=914250495]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, -0.28, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.7019608, 0.14901961, 0.11764706, 1)
+text = "2,00"
+font = ExtResource("2_k372o")
+font_size = 40
+outline_size = 0
+horizontal_alignment = 2
+
+[node name="Pontos5" type="Label3D" parent="." unique_id=335827674]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, -0.29, 0.018)
+pixel_size = 0.0016
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 0.45)
+text = ". . . . . . . . ."
+font = ExtResource("2_k372o")
+font_size = 26
+outline_size = 0
+
+[node name="@MeshInstance3D@9" type="MeshInstance3D" parent="." unique_id=318528550]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, -0.46, 0.37, 0.02)
+material_override = SubResource("StandardMaterial3D_esea1")
+mesh = SubResource("CylinderMesh_g3uyp")
+
+[node name="@MeshInstance3D@10" type="MeshInstance3D" parent="." unique_id=316484448]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.46, 0.37, 0.02)
+material_override = SubResource("StandardMaterial3D_a0qmy")
+mesh = SubResource("CylinderMesh_16t07")

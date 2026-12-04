@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AndarDados" format=3]
+
+[ext_resource type="Resource" path="res://dados/mundos/lua.tres" id="1_vx540"]
+[ext_resource type="Script" path="res://scripts/dados/andar_dados.gd" id="2_3r55g"]
+
+[ext_resource type="PackedScene" path="res://cenas/personagens/rei.tscn" id="9_rival"]
+
+[resource]
+script = ExtResource("2_3r55g")
+mundo = ExtResource("1_vx540")
+tipo = 1
+bolas = 7
+segundo_andar = true
+personagem = ExtResource("9_rival")
+adversario = "O Rei da Mesa"
+nivel_do_bot = 2
+chefe = "O Rei da Mesa: pano pesado e caçapas apertadas"
+cacapas = 0.85
+atrito_extra = 0.25
+manha = 4

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PerkDados" format=3]
+
+[ext_resource type="Script" path="res://scripts/dados/perk_dados.gd" id="1_c1x3m"]
+
+[resource]
+script = ExtResource("1_c1x3m")
+id = "coringa"
+nome = "Caçapa Coringa"
+descricao = "Uma caçapa dourada por andar: +1 tacada e giz em dobro"

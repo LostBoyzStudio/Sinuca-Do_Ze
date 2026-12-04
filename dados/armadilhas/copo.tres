@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ArmadilhaDados" format=3]
+
+[ext_resource type="Script" path="res://scripts/dados/armadilha_dados.gd" id="1_arm"]
+
+[resource]
+script = ExtResource("1_arm")
+tipo = 0
+aparencia = "copo"
+nome = "Copo americano"
+quantidade = 1
+quantidade_segundo_andar = 2
+raio = 0.036
+forca = 1.0
