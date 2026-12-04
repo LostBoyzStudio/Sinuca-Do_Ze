@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MundoDados" format=3]
+
+[ext_resource type="PackedScene" path="res://cenas/mundos/lua.tscn" id="1_8hj3g"]
+[ext_resource type="Script" path="res://scripts/dados/mundo_dados.gd" id="2_hnjlw"]
+
+[resource]
+script = ExtResource("2_hnjlw")
+id = "lua"
+nome = "A Lua"
+resumo = "gravidade baixa, a bola não para."
+regra = "Gravidade baixa: as bolas rolam muito mais e a tabela devolve com força."
+cor = Color(0.5568628, 0.1764706, 0.8862745, 1)
+icone = "moon"
+cena = ExtResource("1_8hj3g")
+atrito = 0.5
+quique = 0.92
+dica = "Gravidade baixa"

@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nnsjv"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+grow = true
+grow_amount = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3dgpv"]
+next_pass = SubResource("StandardMaterial3D_nnsjv")
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.49019608, 0.49019608, 0.54901963, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_vgwk5"]
+radius = 1.0
+height = 2.0
+radial_segments = 6
+rings = 4
+
+[node name="Pedra" type="Node3D" unique_id=1269582999]
+
+[node name="Pedra" type="MeshInstance3D" parent="." unique_id=414831972]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+material_override = SubResource("StandardMaterial3D_3dgpv")
+mesh = SubResource("SphereMesh_vgwk5")

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mundos/ceu_estrelado.gd" id="1_5bmv7"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gj0sv"]
+albedo_color = Color(0, 0, 0, 1)
+emission_enabled = true
+emission = Color(1, 0.9843137, 0.91764706, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="SphereMesh" id="SphereMesh_1b2iw"]
+radius = 0.08
+height = 0.16
+radial_segments = 4
+rings = 2
+
+[sub_resource type="MultiMesh" id="MultiMesh_r0o5u"]
+transform_format = 1
+instance_count = 400
+mesh = SubResource("SphereMesh_1b2iw")
+
+[node name="CeuEstrelado" type="Node3D" unique_id=505174435]
+
+[node name="Estrelas" type="MultiMeshInstance3D" parent="." unique_id=1515907520]
+material_override = SubResource("StandardMaterial3D_gj0sv")
+cast_shadow = 0
+multimesh = SubResource("MultiMesh_r0o5u")
+script = ExtResource("1_5bmv7")

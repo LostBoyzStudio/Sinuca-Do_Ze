@@ -685,30 +685,37 @@ class Sign extends Control:
 		s.anti_aliasing = true
 		return s
 
-## Mapa da corrida do roguelite: 8 andares ligados por um caminho, agrupados por mundo
-## (2 andares cada, com a cor e o nome do mundo por trás). Chefes (4 e 8) ganham coroa.
+## Mapa da corrida do roguelite: os andares ligados por um caminho, agrupados por mundo
+## (faixa com a cor e o nome do mundo por trás). Duelos ganham anel vermelho; chefes, coroa.
 class FloorPath extends Control:
-	var floors := 8
-	var bosses := [4, 8]
-	var duels := [2, 4, 6, 8]
-	var worlds: Array = [] ## [{name, color}] na ordem; cada um ocupa 2 andares.
+	var floors: Array = [] ## [{duel, boss, world}] em ordem; world = índice em worlds.
+	var worlds: Array = [] ## [{name, color}] na ordem em que aparecem.
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(560, 210)
 
 	func _point(i: int) -> Vector2:
-		var x := lerpf(50.0, size.x - 50.0, i / float(floors - 1))
+		var x := lerpf(50.0, size.x - 50.0, i / float(maxi(floors.size() - 1, 1)))
 		var y := size.y * 0.58 + (-1.0 if i % 2 == 0 else 1.0) * size.y * 0.1
 		return Vector2(x, y)
 
 	func _draw() -> void:
 		var ink := Color("1d1020")
 		var font: Font = load("res://scripts/ui_kit.gd").display()
-		# Faixas dos mundos por trás do caminho.
+		# Faixas dos mundos por trás do caminho: do primeiro ao último andar de cada mundo.
 		for w in worlds.size():
-			var a := _point(w * 2)
-			var b := _point(mini(w * 2 + 1, floors - 1))
+			var first := -1
+			var last := -1
+			for i in floors.size():
+				if floors[i].world == w:
+					last = i
+					if first < 0:
+						first = i
+			if first < 0:
+				continue
+			var a := _point(first)
+			var b := _point(last)
 			var band := Rect2(a.x - 44, 4, b.x - a.x + 88, size.y - 8)
 			var box := StyleBoxFlat.new()
 			box.bg_color = Color(worlds[w].color, 0.28)
@@ -723,17 +730,18 @@ class FloorPath extends Control:
 			draw_string_outline(font, at, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, ink)
 			draw_string(font, at, name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, worlds[w].color.lightened(0.45))
 		var pts := PackedVector2Array()
-		for i in floors:
+		for i in floors.size():
 			pts.append(_point(i))
-		draw_polyline(pts, ink, 14, true)
-		draw_polyline(pts, Color("e9c46a"), 6, true)
-		for i in floors:
-			var n := i + 1
+		if pts.size() > 1:
+			draw_polyline(pts, ink, 14, true)
+			draw_polyline(pts, Color("e9c46a"), 6, true)
+		for i in floors.size():
 			var p := _point(i)
-			var boss: bool = bosses.has(n)
-			var duel: bool = duels.has(n)
+			var boss: bool = floors[i].boss
+			var duel: bool = floors[i].duel
 			var r := 27.0 if boss else 22.0
-			var col: Color = worlds[i / 2].color if i / 2 < worlds.size() else Color("13a34a")
+			var wi: int = floors[i].world
+			var col: Color = worlds[wi].color if wi >= 0 and wi < worlds.size() else Color("13a34a")
 			draw_circle(p, r + 5, ink, true, -1.0, true)
 			if duel: # anel vermelho = duelo contra alguém do bar
 				draw_circle(p, r + 1, Color("ef233c"), true, -1.0, true)
@@ -741,7 +749,7 @@ class FloorPath extends Control:
 			else:
 				draw_circle(p, r, col, true, -1.0, true)
 			draw_circle(p + Vector2(-r * 0.35, -r * 0.4), r * 0.2, Color(1, 1, 1, 0.5), true, -1.0, true)
-			var label := str(n)
+			var label := str(i + 1)
 			var fs := 28 if boss else 24
 			var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_string_outline(font, p + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, ink)

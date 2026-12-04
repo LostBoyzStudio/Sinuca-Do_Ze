@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="AndarDados" format=3]
+
+[ext_resource type="Resource" path="res://dados/mundos/arraial.tres" id="1_2wrj2"]
+[ext_resource type="Script" path="res://scripts/dados/andar_dados.gd" id="2_psmvx"]
+
+[resource]
+script = ExtResource("2_psmvx")
+mundo = ExtResource("1_2wrj2")
+bolas = 7

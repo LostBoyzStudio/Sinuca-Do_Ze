@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PerkDados" format=3]
+
+[ext_resource type="Script" path="res://scripts/dados/perk_dados.gd" id="1_7msb2"]
+
+[resource]
+script = ExtResource("1_7msb2")
+id = "bomba"
+nome = "Giz Explosivo"
+descricao = "O primeiro impacto espalha as bolas"
+maximo = 2
+icone = "chalk"

@@ -1,0 +1,617 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mundos/mundo.gd" id="1_ff63d"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/caixa_de_fogos.tscn" id="2_u7wx5"]
+[ext_resource type="Script" path="res://scripts/mundos/adereco.gd" id="3_i7a4o"]
+[ext_resource type="FontFile" path="res://fonts/LilitaOne-Regular.ttf" id="4_g3et4"]
+[ext_resource type="Script" path="res://scripts/mundos/fogos.gd" id="5_kpt0v"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/fogueira.tscn" id="6_jotha"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/barraca_junina.tscn" id="7_gyxg3"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/mastro.tscn" id="8_sp3q4"]
+[ext_resource type="Script" path="res://scripts/mundos/varal.gd" id="9_k6rxl"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_dvnxb"]
+sky_top_color = Color(0.039215688, 0.039215688, 0.16470589, 1)
+sky_horizon_color = Color(0.2901961, 0.12941177, 0.3764706, 1)
+ground_bottom_color = Color(0.101960786, 0.05882353, 0.12156863, 1)
+ground_horizon_color = Color(0.2901961, 0.12941177, 0.3764706, 1)
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="Sky_ehnrr"]
+sky_material = SubResource("ProceduralSkyMaterial_dvnxb")
+
+[sub_resource type="Environment" id="Environment_17euf"]
+background_mode = 2
+sky = SubResource("Sky_ehnrr")
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.6901961, 0.4392157, 1)
+ambient_light_energy = 0.5
+glow_enabled = true
+glow_intensity = 0.9
+glow_hdr_threshold = 1.3
+fog_enabled = true
+fog_light_color = Color(0.16470589, 0.08235294, 0.1882353, 1)
+fog_density = 0.018
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.05
+adjustment_saturation = 1.25
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xv5tm"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.5411765, 0.3529412, 0.20784314, 1)
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_gny3q"]
+size = Vector3(46, 0.2, 46)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2gy0f"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.43529412, 0.49019608, 0.16470589, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_oj07m"]
+top_radius = 0.65763116
+bottom_radius = 0.65763116
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a0frk"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.45490196, 0.28235295, 0.16470589, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_i545s"]
+top_radius = 0.4847724
+bottom_radius = 0.4847724
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_4sfp8"]
+top_radius = 0.8439546
+bottom_radius = 0.8439546
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_hguxh"]
+top_radius = 0.65967417
+bottom_radius = 0.65967417
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_s1tnm"]
+top_radius = 0.83300287
+bottom_radius = 0.83300287
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_u0eug"]
+top_radius = 0.5464011
+bottom_radius = 0.5464011
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lbgu3"]
+top_radius = 0.49868712
+bottom_radius = 0.49868712
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_5f4hu"]
+top_radius = 0.4042428
+bottom_radius = 0.4042428
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_orf84"]
+top_radius = 0.64267904
+bottom_radius = 0.64267904
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wcnvf"]
+top_radius = 0.498272
+bottom_radius = 0.498272
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_uaqbn"]
+top_radius = 0.5669993
+bottom_radius = 0.5669993
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_seps4"]
+top_radius = 0.49505588
+bottom_radius = 0.49505588
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tyq06"]
+top_radius = 0.7215072
+bottom_radius = 0.7215072
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_v4uo6"]
+top_radius = 0.63814366
+bottom_radius = 0.63814366
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_622x0"]
+top_radius = 0.5996665
+bottom_radius = 0.5996665
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pumpt"]
+top_radius = 0.4974398
+bottom_radius = 0.4974398
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_u5cfj"]
+top_radius = 0.65754205
+bottom_radius = 0.65754205
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_3t61d"]
+top_radius = 0.7681417
+bottom_radius = 0.7681417
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7ucb6"]
+top_radius = 0.51030475
+bottom_radius = 0.51030475
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tpjc6"]
+top_radius = 0.8232566
+bottom_radius = 0.8232566
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_0pdtg"]
+top_radius = 0.87513405
+bottom_radius = 0.87513405
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_npw7c"]
+top_radius = 0.51467365
+bottom_radius = 0.51467365
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_jmevr"]
+top_radius = 0.32203394
+bottom_radius = 0.32203394
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_taanj"]
+top_radius = 0.5613586
+bottom_radius = 0.5613586
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_miywk"]
+top_radius = 0.55694735
+bottom_radius = 0.55694735
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_6vpv0"]
+top_radius = 0.58437616
+bottom_radius = 0.58437616
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tjvn6"]
+top_radius = 0.74650073
+bottom_radius = 0.74650073
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_xkcl6"]
+top_radius = 0.6501015
+bottom_radius = 0.6501015
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_btrlj"]
+top_radius = 0.6187842
+bottom_radius = 0.6187842
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8c3h1"]
+top_radius = 0.56260115
+bottom_radius = 0.56260115
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8uxhl"]
+top_radius = 0.5536269
+bottom_radius = 0.5536269
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_sv2q1"]
+top_radius = 0.6826648
+bottom_radius = 0.6826648
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_2fgn2"]
+top_radius = 0.7682801
+bottom_radius = 0.7682801
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_nd1bh"]
+top_radius = 0.8987701
+bottom_radius = 0.8987701
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_rckye"]
+top_radius = 0.5648901
+bottom_radius = 0.5648901
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_rekkd"]
+top_radius = 0.38710722
+bottom_radius = 0.38710722
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_iytjy"]
+top_radius = 0.7207194
+bottom_radius = 0.7207194
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_xivi6"]
+top_radius = 0.57095695
+bottom_radius = 0.57095695
+height = 0.01
+radial_segments = 20
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_5tcwy"]
+top_radius = 0.4816906
+bottom_radius = 0.4816906
+height = 0.01
+radial_segments = 20
+
+[node name="Arraial" type="Node3D" unique_id=1047891275]
+script = ExtResource("1_ff63d")
+luz_da_mesa = Color(1, 0.8117647, 0.5411765, 1)
+forca_da_luz = 3.4
+luz_da_mesa_segundo_andar = Color(1, 0.8117647, 0.5411765, 1)
+forca_da_luz_segundo_andar = 3.4
+pano = Color(0.70980394, 0.14901961, 0.1764706, 1)
+tabela = Color(0.49019608, 0.11372549, 0.13333334, 1)
+madeira = Color(0.54509807, 0.3529412, 0.16862746, 1)
+
+[node name="Ceu" type="WorldEnvironment" parent="." unique_id=2100527303]
+environment = SubResource("Environment_17euf")
+
+[node name="Sol" type="DirectionalLight3D" parent="." unique_id=329504410]
+transform = Transform3D(0.8660254, -0.38302222, 0.32139382, 0, 0.64278764, 0.76604444, -0.5, -0.66341394, 0.5566704, 0, 0, 0)
+light_color = Color(0.56078434, 0.6392157, 1, 1)
+light_energy = 0.25
+
+[node name="Andar1" type="Node3D" parent="." unique_id=908396314]
+
+[node name="Andar2" type="Node3D" parent="." unique_id=131749175]
+
+[node name="CaixaDeFogos" type="Node3D" parent="Andar2" unique_id=2129249832 instance=ExtResource("2_u7wx5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0, -3.6)
+script = ExtResource("3_i7a4o")
+cor = Color(0.9372549, 0.13725491, 0.23529412, 1)
+
+[node name="Faixa" type="Label3D" parent="Andar2" unique_id=1471856171]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.41, -5.2)
+pixel_size = 0.004
+modulate = Color(1, 0.8392157, 0.039215688, 1)
+outline_modulate = Color(0.11372549, 0.0627451, 0.1254902, 1)
+text = "VIVA SÃO JOÃO!"
+font = ExtResource("4_g3et4")
+font_size = 110
+outline_size = 18
+
+[node name="Fogos" type="Node3D" parent="Andar2" unique_id=1829582300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.31, -6)
+script = ExtResource("5_kpt0v")
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=204894765]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+material_override = SubResource("StandardMaterial3D_xv5tm")
+mesh = SubResource("BoxMesh_gny3q")
+
+[node name="Capim" type="Node3D" parent="." unique_id=163503307]
+
+[node name="Mancha" type="MeshInstance3D" parent="Capim" unique_id=1216888362]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.23033, 0.005, 5.552593)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_oj07m")
+
+[node name="Mancha2" type="MeshInstance3D" parent="Capim" unique_id=1037982694]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4175231, 0.005, 0.9223377)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_i545s")
+
+[node name="Mancha3" type="MeshInstance3D" parent="Capim" unique_id=1243688378]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.223754, 0.005, -2.0324612)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_4sfp8")
+
+[node name="Mancha4" type="MeshInstance3D" parent="Capim" unique_id=1138079098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9436551, 0.005, -4.8148084)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_hguxh")
+
+[node name="Mancha5" type="MeshInstance3D" parent="Capim" unique_id=1788667585]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.007536, 0.005, 9.292623)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_s1tnm")
+
+[node name="Mancha6" type="MeshInstance3D" parent="Capim" unique_id=1567829863]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.636867, 0.005, -0.08894005)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_u0eug")
+
+[node name="Mancha7" type="MeshInstance3D" parent="Capim" unique_id=847161639]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.151045, 0.005, -9.577039)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_lbgu3")
+
+[node name="Mancha8" type="MeshInstance3D" parent="Capim" unique_id=2048802430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.933198, 0.005, -8.680975)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_5f4hu")
+
+[node name="Mancha9" type="MeshInstance3D" parent="Capim" unique_id=1102502527]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17131118, 0.005, -3.8583956)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_orf84")
+
+[node name="Mancha10" type="MeshInstance3D" parent="Capim" unique_id=427102926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.913598, 0.005, 1.3416848)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_wcnvf")
+
+[node name="Mancha11" type="MeshInstance3D" parent="Capim" unique_id=562413472]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.184946, 0.005, -9.23742)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_uaqbn")
+
+[node name="Mancha12" type="MeshInstance3D" parent="Capim" unique_id=1408150755]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8072605, 0.005, -7.47298)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_seps4")
+
+[node name="Mancha13" type="MeshInstance3D" parent="Capim" unique_id=492867479]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.415366, 0.005, -3.8217812)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_tyq06")
+
+[node name="Mancha14" type="MeshInstance3D" parent="Capim" unique_id=1958900760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.929357, 0.005, 10.287554)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_v4uo6")
+
+[node name="Mancha15" type="MeshInstance3D" parent="Capim" unique_id=345770451]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.689823, 0.005, -0.5405579)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_622x0")
+
+[node name="Mancha16" type="MeshInstance3D" parent="Capim" unique_id=1646467584]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27360347, 0.005, -4.6465006)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_pumpt")
+
+[node name="Mancha17" type="MeshInstance3D" parent="Capim" unique_id=146883901]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1009204, 0.005, 8.58177)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_u5cfj")
+
+[node name="Mancha18" type="MeshInstance3D" parent="Capim" unique_id=86132779]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.1521206, 0.005, 10.458295)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_3t61d")
+
+[node name="Mancha19" type="MeshInstance3D" parent="Capim" unique_id=455450473]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.044571, 0.005, -2.810463)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_7ucb6")
+
+[node name="Mancha20" type="MeshInstance3D" parent="Capim" unique_id=336912172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.088606, 0.005, -11.214498)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_tpjc6")
+
+[node name="Mancha21" type="MeshInstance3D" parent="Capim" unique_id=1707389927]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.81963, 0.005, -8.268118)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_0pdtg")
+
+[node name="Mancha22" type="MeshInstance3D" parent="Capim" unique_id=498682507]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.097695, 0.005, -9.28338)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_npw7c")
+
+[node name="Mancha23" type="MeshInstance3D" parent="Capim" unique_id=1956902687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6418005, 0.005, 10.998299)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_jmevr")
+
+[node name="Mancha24" type="MeshInstance3D" parent="Capim" unique_id=2031193769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.573033, 0.005, -5.2205076)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_taanj")
+
+[node name="Mancha25" type="MeshInstance3D" parent="Capim" unique_id=692912809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6905078, 0.005, 5.338265)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_miywk")
+
+[node name="Mancha26" type="MeshInstance3D" parent="Capim" unique_id=1571473889]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.765192, 0.005, -9.618713)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_6vpv0")
+
+[node name="Mancha27" type="MeshInstance3D" parent="Capim" unique_id=299665012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.238982, 0.005, 4.924982)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_tjvn6")
+
+[node name="Mancha28" type="MeshInstance3D" parent="Capim" unique_id=96837912]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.400734, 0.005, -9.00525)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_xkcl6")
+
+[node name="Mancha29" type="MeshInstance3D" parent="Capim" unique_id=1108659417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.51677, 0.005, -10.247221)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_btrlj")
+
+[node name="Mancha30" type="MeshInstance3D" parent="Capim" unique_id=939830672]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.478124, 0.005, 1.5973401)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_8c3h1")
+
+[node name="Mancha31" type="MeshInstance3D" parent="Capim" unique_id=1417683301]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.0893955, 0.005, 8.938481)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_8uxhl")
+
+[node name="Mancha32" type="MeshInstance3D" parent="Capim" unique_id=1249033098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.654734, 0.005, -0.4156937)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_sv2q1")
+
+[node name="Mancha33" type="MeshInstance3D" parent="Capim" unique_id=906365905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.309947, 0.005, -4.23302)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_2fgn2")
+
+[node name="Mancha34" type="MeshInstance3D" parent="Capim" unique_id=189633001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.4996195, 0.005, -0.6125)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_nd1bh")
+
+[node name="Mancha35" type="MeshInstance3D" parent="Capim" unique_id=1223150605]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2779765, 0.005, 5.348066)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_rckye")
+
+[node name="Mancha36" type="MeshInstance3D" parent="Capim" unique_id=669004108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.041428, 0.005, -8.09891)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_rekkd")
+
+[node name="Mancha37" type="MeshInstance3D" parent="Capim" unique_id=614278398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.305795, 0.005, 11.552872)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_iytjy")
+
+[node name="Mancha38" type="MeshInstance3D" parent="Capim" unique_id=171885550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.614719, 0.005, -1.2637367)
+material_override = SubResource("StandardMaterial3D_a0frk")
+mesh = SubResource("CylinderMesh_xivi6")
+
+[node name="Mancha39" type="MeshInstance3D" parent="Capim" unique_id=2085196837]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.360013, 0.005, -8.265122)
+material_override = SubResource("StandardMaterial3D_2gy0f")
+mesh = SubResource("CylinderMesh_5tcwy")
+
+[node name="Pecas" type="Node3D" parent="." unique_id=360502455]
+
+[node name="Fogueira" type="Node3D" parent="Pecas" unique_id=1461450696 instance=ExtResource("6_jotha")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0, 2.6)
+
+[node name="Barraca" type="Node3D" parent="Pecas" unique_id=1052495439 instance=ExtResource("7_gyxg3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0, -4.2)
+script = ExtResource("3_i7a4o")
+cor = Color(0.9372549, 0.13725491, 0.23529412, 1)
+texto = "QUENTÃO"
+
+[node name="Barraca2" type="Node3D" parent="Pecas" unique_id=1068662473 instance=ExtResource("7_gyxg3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.8)
+script = ExtResource("3_i7a4o")
+cor = Color(0.105882354, 0.37254903, 0.9019608, 1)
+texto = "PESCARIA"
+
+[node name="Barraca3" type="Node3D" parent="Pecas" unique_id=1834468917 instance=ExtResource("7_gyxg3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0, -4.2)
+script = ExtResource("3_i7a4o")
+cor = Color(1, 0.3019608, 0.84705883, 1)
+texto = "CORREIO
+ELEGANTE"
+
+[node name="Barraca4" type="Node3D" parent="Pecas" unique_id=1047317729 instance=ExtResource("7_gyxg3")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 5.2, 0, 2.4)
+script = ExtResource("3_i7a4o")
+cor = Color(0.4392157, 0.8784314, 0, 1)
+texto = "PAMONHA"
+
+[node name="Mastro" type="Node3D" parent="Pecas" unique_id=1033327249 instance=ExtResource("8_sp3q4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0, -2.6)
+
+[node name="Mastro2" type="Node3D" parent="Pecas" unique_id=189313463 instance=ExtResource("8_sp3q4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0, -2.6)
+
+[node name="Mastro3" type="Node3D" parent="Pecas" unique_id=1848865119 instance=ExtResource("8_sp3q4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0, 2.6)
+
+[node name="Mastro4" type="Node3D" parent="Pecas" unique_id=416709439 instance=ExtResource("8_sp3q4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0, 2.6)
+
+[node name="Varais" type="Node3D" parent="." unique_id=1592778908]
+
+[node name="Varal" type="Node3D" parent="Varais" unique_id=1060427217]
+script = ExtResource("9_k6rxl")
+ponta_a = Vector3(-3.4, 2.8, -2.6)
+ponta_b = Vector3(3.4, 2.8, 2.6)
+
+[node name="Varal2" type="Node3D" parent="Varais" unique_id=1017718019]
+script = ExtResource("9_k6rxl")
+ponta_a = Vector3(3.4, 2.8, -2.6)
+ponta_b = Vector3(-3.4, 2.8, 2.6)
+
+[node name="Varal3" type="Node3D" parent="Varais" unique_id=471029901]
+script = ExtResource("9_k6rxl")
+ponta_a = Vector3(-3.4, 2.8, -2.6)
+ponta_b = Vector3(3.4, 2.8, -2.6)
+
+[node name="Varal4" type="Node3D" parent="Varais" unique_id=1519004921]
+script = ExtResource("9_k6rxl")
+ponta_a = Vector3(-3.4, 2.8, 2.6)
+ponta_b = Vector3(3.4, 2.8, 2.6)
+
+[node name="Varal5" type="Node3D" parent="Varais" unique_id=875500699]
+script = ExtResource("9_k6rxl")
+ponta_a = Vector3(-3.4, 2.8, -2.6)
+ponta_b = Vector3(-3.4, 2.8, 2.6)
+
+[node name="Varal6" type="Node3D" parent="Varais" unique_id=1435283180]
+script = ExtResource("9_k6rxl")
+ponta_a = Vector3(3.4, 2.8, -2.6)
+ponta_b = Vector3(3.4, 2.8, 2.6)

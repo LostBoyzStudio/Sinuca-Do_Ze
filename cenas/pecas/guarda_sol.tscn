@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mundos/adereco.gd" id="1_ewejd"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gbb6y"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+grow = true
+grow_amount = 0.006
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7urmy"]
+next_pass = SubResource("StandardMaterial3D_gbb6y")
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.9843137, 0.91764706, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_gko0x"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 2.2
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yqbjw"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+grow = true
+grow_amount = 0.012
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c4222"]
+resource_local_to_scene = true
+next_pass = SubResource("StandardMaterial3D_yqbjw")
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.9372549, 0.13725491, 0.23529412, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ise3p"]
+top_radius = 0.0
+bottom_radius = 1.2
+height = 0.45
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_blvnh"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.9843137, 0.91764706, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_y6ljp"]
+top_radius = 0.0
+height = 0.22
+radial_segments = 8
+
+[node name="GuardaSol" type="Node3D" unique_id=868112821]
+script = ExtResource("1_ewejd")
+cor = Color(0.9372549, 0.13725491, 0.23529412, 1)
+
+[node name="Haste" type="MeshInstance3D" parent="." unique_id=821471144]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 1.1, 0)
+material_override = SubResource("StandardMaterial3D_7urmy")
+mesh = SubResource("CylinderMesh_gko0x")
+
+[node name="Lona" type="MeshInstance3D" parent="." unique_id=1429739459 groups=["cor"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+material_override = SubResource("StandardMaterial3D_c4222")
+mesh = SubResource("CylinderMesh_ise3p")
+
+[node name="Topo" type="MeshInstance3D" parent="." unique_id=1566432720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.34, 0)
+material_override = SubResource("StandardMaterial3D_blvnh")
+mesh = SubResource("CylinderMesh_y6ljp")

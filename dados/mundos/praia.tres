@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MundoDados" format=3]
+
+[ext_resource type="PackedScene" path="res://cenas/mundos/praia.tscn" id="1_xf32l"]
+[ext_resource type="Script" path="res://scripts/dados/mundo_dados.gd" id="2_17nlf"]
+
+[resource]
+script = ExtResource("2_17nlf")
+id = "praia"
+nome = "Barraca de Praia"
+resumo = "o vento muda a cada tacada."
+regra = "Brisa do mar: o vento empurra as bolas que rolam. Olhe a biruta: ele muda a cada tacada!"
+cor = Color(0.12156863, 0.56078434, 0.8392157, 1)
+icone = "palm"
+cena = ExtResource("1_xf32l")
+vento = Vector2(0.12, 0.2)

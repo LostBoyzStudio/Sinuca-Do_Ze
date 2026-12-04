@@ -8,17 +8,6 @@ extends RefCounted
 
 const Kit := preload("res://scripts/ui_kit.gd")
 
-## Cara de cada mundo do Rei da Mesa (cor e ícone); a regra mora no run.gd.
-const WORLD_STYLE := {
-	"buteco": {"color": Color("ff9f1c"), "icon": "beer"},
-	"praia": {"color": Color("1f8fd6"), "icon": "palm"},
-	"arraial": {"color": Color("ef233c"), "icon": "fire"},
-	"lua": {"color": Color("8e2de2"), "icon": "moon"},
-}
-const PERK_ICONS := {"vida": "heart", "folego": "cue", "boca": "ball8", "mira": "star", "bomba": "chalk",
-	"ima": "power", "liso": "ball", "anjo": "ball", "combo": "duo", "sol": "sun", "coco": "coco",
-	"nivel": "level", "quentao": "fire", "bota": "boot", "coringa": "star"}
-
 const BOTS := [
 	{"name": "FÁCIL", "flavor": "Tá aprendendo ainda", "ball": 1, "color": Color("13a34a")},
 	{"name": "MÉDIO", "flavor": "Joga toda sexta", "ball": 5, "color": Color("fb8500")},
@@ -197,7 +186,8 @@ static func _line(parent: Control, label: String, value: String) -> void:
 
 # ---------- Rei da Mesa (roguelite) ----------
 
-## d: pocket, lives, ups [{name, level, max}], worlds [{id, name, rule}]. on: back, start, shop.
+## d: pocket, lives, ups [{name, level, max}], worlds [{name, short, color, icon}],
+## floors [{duel, boss, world}] (world = índice em worlds). on: back, start, shop.
 static func run(hud, d: Dictionary, on: Dictionary) -> void:
 	var body: VBoxContainer = hud.page("O REI DA MESA", on.back, d.pocket)
 	var row := Kit.hbox(body, 24)
@@ -208,14 +198,15 @@ static func run(hud, d: Dictionary, on: Dictionary) -> void:
 	Kit.text(mv, "A ESCADA ATÉ O TRONO", 30, Kit.YELLOW, true, 8)
 	var path := Kit.FloorPath.new()
 	path.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	path.worlds = d.worlds.map(func(w): return {"name": w.name, "color": WORLD_STYLE[w.id].color})
+	path.worlds = d.worlds
+	path.floors = d.floors
 	mv.add_child(path)
 	for w in d.worlds: # um mundo por linha: ícone, nome e a regra
 		var h := Kit.hbox(mv, 12)
-		Kit.icon(h, WORLD_STYLE[w.id].icon, 36)
+		Kit.icon(h, w.icon, 36)
 		var l := Kit.text(h, "%s: %s" % [w.name, w.short], 19, Kit.LIGHT, false, 6)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Kit.text(mv, "Ímpar = desafio (limpe a mesa)  •  Par = duelo  •  4 e 8 = chefes  •  Venceu? Escolha um perk.",
+	Kit.text(mv, "Desafio = limpe a mesa  •  Anel vermelho = duelo  •  Coroa = chefe  •  Venceu? Escolha um perk.",
 		17, Kit.YELLOW, false, 6)
 
 	var side := Kit.panel(row, Kit.CREAM, 24, 20)
@@ -467,11 +458,10 @@ static func radiola(hud, d: Dictionary, on: Dictionary) -> void:
 
 # ---------- Perks do roguelite (janela) ----------
 
-## Três cartões lado a lado; tocar escolhe. perks: [{id, name, desc}].
+## Três cartões lado a lado; tocar escolhe. perks: [{id, name, desc, icon, color}].
 static func perks(hud, title: String, perks: Array, pick: Callable) -> void:
 	var box: VBoxContainer = hud.popup(title, Kit.CREAM, Kit.FELT)
 	var row := Kit.hbox(box, 16)
-	var icons := PERK_ICONS
 	var first := true
 	for p in perks:
 		var parts := Kit.card(row, pick.bind(p.id), Kit.CREAM, Vector2(230, 260), "perk_" + p.id)
@@ -479,8 +469,8 @@ static func perks(hud, title: String, perks: Array, pick: Callable) -> void:
 			parts[0].set_meta("first", true)
 			first = false
 		var v: VBoxContainer = parts[1]
-		var head := Kit.banner(v, WORLD_STYLE[p.world].color if p.get("world", "") != "" else Kit.PURPLE, 96)
-		Kit.icon(head, icons.get(p.id, "star"), 72, Color.TRANSPARENT, 0 if p.id == "anjo" else 6)
+		var head := Kit.banner(v, p.color, 96)
+		Kit.icon(head, p.icon, 72, Color.TRANSPARENT, 0 if p.id == "anjo" else 6)
 		_center_text(v, p.name, 24, Kit.INK)
 		var d := _center_text(v, p.desc, 18, Color("5c4b51"))
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

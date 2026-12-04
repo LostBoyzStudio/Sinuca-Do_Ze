@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PerkDados" format=3]
+
+[ext_resource type="Script" path="res://scripts/dados/perk_dados.gd" id="1_1chcx"]
+
+[resource]
+script = ExtResource("1_1chcx")
+id = "liso"
+nome = "Pano Encerado"
+descricao = "Bolas rolam por mais tempo"
+maximo = 2
+icone = "ball"

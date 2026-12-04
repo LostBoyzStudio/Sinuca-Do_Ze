@@ -255,9 +255,12 @@ func show_run() -> void:
 	for id in Run.UPGRADES:
 		ups.append({"name": Run.UPGRADES[id].name, "level": run.up(id), "max": Run.UPGRADES[id].max})
 	var worlds: Array = []
-	for id in Run.WORLD_ORDER:
-		worlds.append({"id": id, "name": Run.WORLDS[id].name, "short": Run.WORLDS[id].short})
-	Menus.run(hud, {"pocket": _pocket(), "lives": 1 + run.up("vida"), "ups": ups, "worlds": worlds}, {
+	for w in run.campaign.mundos():
+		worlds.append({"name": w.nome, "short": w.resumo, "color": w.cor, "icon": w.icone})
+	var floors: Array = []
+	for f in run.campaign.andares:
+		floors.append({"duel": f.is_duel(), "boss": f.chefe != "", "world": run.campaign.mundos().find(f.mundo)})
+	Menus.run(hud, {"pocket": _pocket(), "lives": 1 + run.up("vida"), "ups": ups, "worlds": worlds, "floors": floors}, {
 		"back": show_title,
 		"start": start_run,
 		"shop": show_shop.bind(show_run),
@@ -467,13 +470,12 @@ func _start_floor() -> void:
 	rules = Rules.new() if run.is_duel() else null
 	level = run.bot_level()
 	view.set_mood(2 if run.boss() != "" else 1)
-	view.set_world(run.world(), run.floor_num % 2 == 0)
+	var world := run.world()
+	view.set_world(world.cena, run.floor_data().segundo_andar)
 	_begin_table()
-	var world: Dictionary = Run.WORLDS[run.world()]
-	var style: Dictionary = Menus.WORLD_STYLE[run.world()]
 	var lines: Array = []
 	if run.new_world(): # chegou num mundo novo: apresenta a regra dele
-		lines.append(world.rule)
+		lines.append(world.regra)
 	if run.boss() != "":
 		lines.append("CHEFE: " + run.boss())
 	if run.is_duel():
@@ -481,9 +483,9 @@ func _start_floor() -> void:
 	if lines.is_empty():
 		_next_turn()
 		return
-	var head := ("MUNDO %d: %s" % [Run.WORLD_ORDER.find(run.world()) + 1, world.name.to_upper()]) if run.new_world() \
+	var head := ("MUNDO %d: %s" % [run.campaign.mundos().find(world) + 1, world.nome.to_upper()]) if run.new_world() \
 		else "ANDAR %d" % run.floor_num
-	_menu("%s\n%s" % [head, "\n\n".join(lines)], [["Encarar", _next_turn]], style.color)
+	_menu("%s\n%s" % [head, "\n\n".join(lines)], [["Encarar", _next_turn]], world.cor)
 
 func _begin_table() -> void:
 	view.preview_skin("")
@@ -533,17 +535,13 @@ func _next_turn() -> void:
 			break
 	_refresh_aim()
 
-## Lembrete curto da regra do mundo no topo da tela.
+## Lembrete curto da regra do mundo no topo da tela (o "dica" do mundo; com vento, a força dele).
 func _world_hint() -> String:
-	match run.world():
-		"praia":
-			var w := table.wind.length()
-			return "  |  Vento %s" % ("forte" if w > 0.15 else ("médio" if w > 0.08 else "fraco"))
-		"arraial":
-			return "  |  Mesa torta"
-		"lua":
-			return "  |  Gravidade baixa"
-	return ""
+	var w := table.wind.length()
+	if w > 0.0:
+		return "  |  Vento %s" % ("forte" if w > 0.15 else ("médio" if w > 0.08 else "fraco"))
+	var hint: String = run.world().dica
+	return "  |  " + hint if hint != "" else ""
 
 func _opponent() -> String:
 	match mode:
@@ -558,9 +556,9 @@ func _update_info() -> void:
 	if mode == Mode.RUN:
 		var names: Array = []
 		for id in run.perks:
-			names.append("%s x%d" % [Run.PERKS[id].name, run.perk(id)])
+			names.append("%s x%d" % [run.campaign.perk(id).nome, run.perk(id)])
 		var shots := "" if run.is_duel() else "  |  Tacadas %d" % run.shots
-		lines.append("%s  •  Andar %d/%d%s  |  Vidas %d%s" % [Run.WORLDS[run.world()].name, run.floor_num, Run.FLOORS, shots,
+		lines.append("%s  •  Andar %d/%d%s  |  Vidas %d%s" % [run.world().nome, run.floor_num, run.floor_count(), shots,
 			run.lives, _world_hint()])
 		if not names.is_empty():
 			lines.append(", ".join(names))
@@ -828,12 +826,14 @@ func _after_run_shot() -> void:
 func _floor_cleared() -> void:
 	view.celebrate()
 	var gained := run.reward()
-	if run.floor_num >= Run.FLOORS:
+	if run.floor_num >= run.floor_count():
 		_menu("NOVO REI DA MESA!\nVocê chegou ao trono.\n+%d giz" % gained, [["Menu principal", show_title]], Kit.FELT)
 		return
 	var offered: Array = []
 	for id in run.offer():
-		offered.append({"id": id, "name": Run.PERKS[id].name, "desc": Run.PERKS[id].desc, "world": Run.PERKS[id].get("world", "")})
+		var p := run.campaign.perk(id)
+		offered.append({"id": id, "name": p.nome, "desc": p.descricao, "icon": p.icone,
+			"color": p.mundo.cor if p.mundo else Kit.PURPLE})
 	if offered.is_empty(): # todos os perks no máximo: só segue
 		_menu("ANDAR VENCIDO!\n+%d giz" % gained, [["Próximo andar", func():
 			run.floor_num += 1
@@ -847,7 +847,7 @@ func _lost_life(result: String, why: String) -> void:
 	if result == "perdeu_vida":
 		_menu("PERDEU UMA VIDA\n%s\nVidas: %d" % [why, run.lives], [["Repetir andar", _start_floor]])
 	else:
-		_menu("FIM DA CORRIDA\nVocê caiu no andar %d de %d." % [run.floor_num, Run.FLOORS], [
+		_menu("FIM DA CORRIDA\nVocê caiu no andar %d de %d." % [run.floor_num, run.floor_count()], [
 			["Nova corrida", start_run], ["Oficina", show_shop.bind(show_run)], ["Menu principal", show_title]])
 
 func _choose_perk(id: String) -> void:

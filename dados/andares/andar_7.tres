@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="AndarDados" format=3]
+
+[ext_resource type="Resource" path="res://dados/mundos/lua.tres" id="1_yxbts"]
+[ext_resource type="Script" path="res://scripts/dados/andar_dados.gd" id="2_c4b5p"]
+
+[resource]
+script = ExtResource("2_c4b5p")
+mundo = ExtResource("1_yxbts")
+bolas = 9

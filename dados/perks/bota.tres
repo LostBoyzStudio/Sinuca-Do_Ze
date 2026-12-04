@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PerkDados" format=3]
+
+[ext_resource type="Resource" path="res://dados/mundos/lua.tres" id="1_jjrmx"]
+[ext_resource type="Script" path="res://scripts/dados/perk_dados.gd" id="2_fvxs1"]
+
+[resource]
+script = ExtResource("2_fvxs1")
+id = "bota"
+nome = "Bota de Astronauta"
+descricao = "A branca para mais rápido (ótimo na Lua)"
+mundo = ExtResource("1_jjrmx")
+icone = "boot"

@@ -69,12 +69,12 @@ func _ready() -> void:
 	bar = get_parent().get_node("Bar") # o bar é a cena cenas/bar.tscn, editável no editor
 	if not Engine.is_editor_hint(): # som e efeitos só durante o jogo
 		fx = Fx.new()
+		fx.add_to_group("fx") # peças de cenário (fogos do arraial) acham os efeitos por aqui
 		add_child(fx)
 		sfx = Sfx.new()
 		add_child(sfx)
 		worlds = Worlds.new()
 		worlds.bar = bar
-		worlds.fx = fx
 		add_child(worlds)
 	camera = Camera3D.new()
 	camera.near = 0.02
@@ -315,20 +315,20 @@ func set_mood(value: int) -> void:
 	mood = value
 	bar.set_mood(value)
 	if value == 0:
-		set_world("buteco") # clássico, rede e menus: sempre no bar
+		set_world(null) # clássico, rede e menus: sempre no bar
 
-## Troca o cenário e as cores da mesa (worlds.gd). second = 2º andar do mundo.
-func set_world(id: String, second := false) -> void:
+## Troca o cenário (cenas/mundos/<id>.tscn) e as cores da mesa, que vêm do inspetor da cena. second = 2º andar do mundo.
+func set_world(scene: PackedScene, second := false) -> void:
 	if worlds == null:
 		return
-	worlds.show_world(id, second)
-	var colors: Array = Worlds.TABLE.get(id, Worlds.TABLE.buteco)
+	worlds.show_world(scene, second)
+	var colors: Array = worlds.table_colors()
 	_felt.material_override.albedo_color = colors[0]
 	for c in _cushions:
 		c.material_override.albedo_color = colors[1]
 	for w in _woods:
 		w.material_override.albedo_color = colors[2]
-	if id == "buteco":
+	if scene == null:
 		show_flow(Vector2.ZERO)
 
 ## Setas no pano mostrando para onde vento + ladeira puxam as bolas (zero = some).

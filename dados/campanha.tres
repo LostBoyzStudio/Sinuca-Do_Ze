@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Campanha" format=3]
+
+[ext_resource type="Script" path="res://scripts/dados/andar_dados.gd" id="1_btuj6"]
+[ext_resource type="Resource" path="res://dados/andares/andar_1.tres" id="2_f7d31"]
+[ext_resource type="Resource" path="res://dados/andares/andar_2.tres" id="3_llsgh"]
+[ext_resource type="Resource" path="res://dados/andares/andar_3.tres" id="4_uep1d"]
+[ext_resource type="Resource" path="res://dados/andares/andar_4.tres" id="5_28omf"]
+[ext_resource type="Resource" path="res://dados/andares/andar_5.tres" id="6_b6b75"]
+[ext_resource type="Resource" path="res://dados/andares/andar_6.tres" id="7_r1fek"]
+[ext_resource type="Resource" path="res://dados/andares/andar_7.tres" id="8_y37rs"]
+[ext_resource type="Resource" path="res://dados/andares/andar_8.tres" id="9_8agmn"]
+[ext_resource type="Script" path="res://scripts/dados/perk_dados.gd" id="10_38qoj"]
+[ext_resource type="Resource" path="res://dados/perks/boca.tres" id="11_5m0n8"]
+[ext_resource type="Resource" path="res://dados/perks/mira.tres" id="12_cs4bh"]
+[ext_resource type="Resource" path="res://dados/perks/folego.tres" id="13_rf4k6"]
+[ext_resource type="Resource" path="res://dados/perks/bomba.tres" id="14_1ra16"]
+[ext_resource type="Resource" path="res://dados/perks/ima.tres" id="15_k06on"]
+[ext_resource type="Resource" path="res://dados/perks/liso.tres" id="16_jrmhb"]
+[ext_resource type="Resource" path="res://dados/perks/anjo.tres" id="17_jo782"]
+[ext_resource type="Resource" path="res://dados/perks/combo.tres" id="18_7ku3q"]
+[ext_resource type="Resource" path="res://dados/perks/vida.tres" id="19_lf6y3"]
+[ext_resource type="Resource" path="res://dados/perks/sol.tres" id="20_0jqpe"]
+[ext_resource type="Resource" path="res://dados/perks/coco.tres" id="21_pxtf7"]
+[ext_resource type="Resource" path="res://dados/perks/nivel.tres" id="22_3eif0"]
+[ext_resource type="Resource" path="res://dados/perks/quentao.tres" id="23_ow2g3"]
+[ext_resource type="Resource" path="res://dados/perks/bota.tres" id="24_nxf6j"]
+[ext_resource type="Resource" path="res://dados/perks/coringa.tres" id="25_f477s"]
+[ext_resource type="Script" path="res://scripts/dados/campanha.gd" id="26_p3u63"]
+
+[resource]
+script = ExtResource("26_p3u63")
+andares = Array[ExtResource("1_btuj6")]([ExtResource("2_f7d31"), ExtResource("3_llsgh"), ExtResource("4_uep1d"), ExtResource("5_28omf"), ExtResource("6_b6b75"), ExtResource("7_r1fek"), ExtResource("8_y37rs"), ExtResource("9_8agmn")])
+perks = Array[ExtResource("10_38qoj")]([ExtResource("11_5m0n8"), ExtResource("12_cs4bh"), ExtResource("13_rf4k6"), ExtResource("14_1ra16"), ExtResource("15_k06on"), ExtResource("16_jrmhb"), ExtResource("17_jo782"), ExtResource("18_7ku3q"), ExtResource("19_lf6y3"), ExtResource("20_0jqpe"), ExtResource("21_pxtf7"), ExtResource("22_3eif0"), ExtResource("23_ow2g3"), ExtResource("24_nxf6j"), ExtResource("25_f477s")])

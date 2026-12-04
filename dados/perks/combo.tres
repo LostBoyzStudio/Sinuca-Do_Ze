@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PerkDados" format=3]
+
+[ext_resource type="Script" path="res://scripts/dados/perk_dados.gd" id="1_b3a4m"]
+
+[resource]
+script = ExtResource("1_b3a4m")
+id = "combo"
+nome = "Embalo"
+descricao = "2+ bolas numa tacada devolvem a tacada"
+icone = "duo"
