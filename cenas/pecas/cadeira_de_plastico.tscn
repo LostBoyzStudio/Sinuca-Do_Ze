@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://cenas/pecas/sombra_de_contato.tscn" id="90_sombra"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pb713"]
 diffuse_mode = 3
 specular_mode = 1
@@ -424,3 +426,8 @@ mesh = SubResource("BoxMesh_xmp0e")
 material_override = SubResource("StandardMaterial3D_k0b73")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_k8awf")
+
+[node name="Sombra" parent="." instance=ExtResource("90_sombra")]
+transform = Transform3D(0.42, 0, 0, 0, 1, 0, 0, 0, 0.42, 0, 0, 0)
+instance_shader_parameters/espalha = 0.2
+instance_shader_parameters/forca = 0.6

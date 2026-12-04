@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://cenas/pecas/sombra_de_contato.gdshader" id="1_sh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_somb"]
+shader = ExtResource("1_sh")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_somb"]
+size = Vector2(1, 1)
+
+[node name="SombraDeContato" type="MeshInstance3D"]
+editor_description = "Sombra de contato: escurece o chão onde um objeto encosta (o celular não tem oclusão de ambiente, então a gente pinta). Ponha no chão, no meio do objeto, e use a escala X/Z = tamanho da base dele em metros (não estique além: a sombra se espalha sozinha). Em Instance Shader Parameters: forca (escuridão), espalha (até onde vai, em metros) e redonda (0 = base quadrada, 1 = redonda)."
+cast_shadow = 0
+extra_cull_margin = 1.0
+mesh = SubResource("PlaneMesh_somb")
+surface_material_override/0 = SubResource("ShaderMaterial_somb")

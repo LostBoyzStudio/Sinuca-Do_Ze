@@ -12,7 +12,15 @@
 [ext_resource type="PackedScene" path="res://cenas/pecas/cadeira_de_plastico.tscn" id="10_cadei"]
 [ext_resource type="PackedScene" path="res://cenas/pecas/calendario.tscn" id="11_calen"]
 [ext_resource type="Texture2D" path="res://texturas/lambri.png" id="12_lambr"]
-
+[ext_resource type="Texture2D" path="res://texturas/caquinho_n.png" id="13_caqn"]
+[ext_resource type="Texture2D" path="res://texturas/caquinho_r.png" id="14_caqr"]
+[ext_resource type="Texture2D" path="res://texturas/azulejo_n.png" id="15_azun"]
+[ext_resource type="Texture2D" path="res://texturas/azulejo_r.png" id="16_azur"]
+[ext_resource type="Texture2D" path="res://texturas/parede_n.png" id="17_parn"]
+[ext_resource type="Texture2D" path="res://texturas/lambri_n.png" id="18_lamn"]
+[ext_resource type="Texture2D" path="res://texturas/lambri_r.png" id="19_lamr"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/sombra_de_contato.tscn" id="20_sombra"]
+[ext_resource type="PackedScene" path="res://cenas/pecas/sombra_de_quina.tscn" id="21_quina"]
 [sub_resource type="Environment" id="Environment_w7y1j"]
 background_mode = 1
 background_color = Color(0.101960786, 0.05882353, 0.039215688, 1)
@@ -25,15 +33,19 @@ glow_hdr_threshold = 1.3
 fog_enabled = true
 fog_light_color = Color(0.3529412, 0.23921569, 0.16862746, 1)
 fog_density = 0.035
+tonemap_mode = 2
+tonemap_exposure = 1.15
+tonemap_white = 6.0
 adjustment_enabled = true
 adjustment_contrast = 1.08
 adjustment_saturation = 0.95
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dr05r"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_texture = ExtResource("2_caqui")
-roughness = 0.6
+roughness_texture = ExtResource("14_caqr")
+normal_enabled = true
+normal_scale = 1.2
+normal_texture = ExtResource("13_caqn")
 rim_enabled = true
 rim = 0.25
 rim_tint = 0.6
@@ -45,10 +57,10 @@ uv1_world_triplanar = true
 size = Vector3(8.4, 0.1, 6.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_31lpi"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_texture = ExtResource("3_azule")
-roughness = 0.3
+roughness_texture = ExtResource("16_azur")
+normal_enabled = true
+normal_texture = ExtResource("15_azun")
 rim_enabled = true
 rim = 0.25
 rim_tint = 0.6
@@ -60,11 +72,12 @@ uv1_world_triplanar = true
 size = Vector3(8.4, 1.4, 0.1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5s31d"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.92, 0.82, 0.62, 1)
 albedo_texture = ExtResource("4_pared")
 roughness = 0.9
+normal_enabled = true
+normal_scale = 0.6
+normal_texture = ExtResource("17_parn")
 uv1_scale = Vector3(0.4, 0.4, 0.4)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -94,8 +107,6 @@ size = Vector3(0.1, 1.4, 6.4)
 size = Vector3(0.1, 2.4, 6.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_smxqi"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.47843137, 0.27058825, 0.1254902, 1)
 roughness = 0.8
 rim_enabled = true
@@ -114,8 +125,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(8.412, 0.072, 0.052)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ml4o1"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.47843137, 0.27058825, 0.1254902, 1)
 roughness = 0.8
 rim_enabled = true
@@ -134,8 +143,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.052, 0.072, 6.412)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p70lg"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.47843137, 0.27058825, 0.1254902, 1)
 roughness = 0.8
 rim_enabled = true
@@ -154,8 +161,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(8.412, 0.072, 0.052)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vueuc"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.47843137, 0.27058825, 0.1254902, 1)
 roughness = 0.8
 rim_enabled = true
@@ -174,8 +179,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.052, 0.072, 6.412)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gjr8e"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.41960785, 0.26666668, 0.15686275, 1)
 roughness = 0.8
 rim_enabled = true
@@ -186,10 +189,10 @@ rim_tint = 0.6
 size = Vector3(8.4, 0.1, 6.4)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r57xh"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_texture = ExtResource("12_lambr")
-roughness = 0.5
+roughness_texture = ExtResource("19_lamr")
+normal_enabled = true
+normal_texture = ExtResource("18_lamn")
 uv1_scale = Vector3(1.39, 1.39, 1.39)
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -209,8 +212,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(5.03, 1.13, 0.63)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h8xvv"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.72156864, 0.76862746, 0.8156863, 1)
 roughness = 0.25
 rim_enabled = true
@@ -237,8 +238,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xg5aa"]
 next_pass = SubResource("StandardMaterial3D_q3y03")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.6039216, 0.64705884, 0.69411767, 1)
 roughness = 0.3
 rim_enabled = true
@@ -260,8 +259,6 @@ grow_amount = 0.008
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m0ddb"]
 next_pass = SubResource("StandardMaterial3D_ppnuf")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -283,8 +280,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_upmrb"]
 next_pass = SubResource("StandardMaterial3D_b1kdr")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.6039216, 0.64705884, 0.69411767, 1)
 roughness = 0.3
 rim_enabled = true
@@ -306,8 +301,6 @@ grow_amount = 0.008
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uuy5l"]
 next_pass = SubResource("StandardMaterial3D_n4so3")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -329,8 +322,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i0djs"]
 next_pass = SubResource("StandardMaterial3D_kdh6c")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.6039216, 0.64705884, 0.69411767, 1)
 roughness = 0.3
 rim_enabled = true
@@ -352,8 +343,6 @@ grow_amount = 0.008
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m7syp"]
 next_pass = SubResource("StandardMaterial3D_0yerc")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -375,8 +364,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l5kff"]
 next_pass = SubResource("StandardMaterial3D_jdswd")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.6039216, 0.64705884, 0.69411767, 1)
 roughness = 0.3
 rim_enabled = true
@@ -398,8 +385,6 @@ grow_amount = 0.008
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qr0dd"]
 next_pass = SubResource("StandardMaterial3D_ab2ev")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -421,8 +406,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_03o0w"]
 next_pass = SubResource("StandardMaterial3D_7yern")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.6039216, 0.64705884, 0.69411767, 1)
 roughness = 0.3
 rim_enabled = true
@@ -444,8 +427,6 @@ grow_amount = 0.008
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qxd3v"]
 next_pass = SubResource("StandardMaterial3D_erkpy")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -468,8 +449,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oqge7"]
 next_pass = SubResource("StandardMaterial3D_vs151")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8, 0.25, 0.75)
 roughness = 0.1
 rim_enabled = true
@@ -492,8 +471,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2fdaw"]
 next_pass = SubResource("StandardMaterial3D_g1bu3")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8, 0.25, 0.75)
 roughness = 0.1
 rim_enabled = true
@@ -516,8 +493,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qntow"]
 next_pass = SubResource("StandardMaterial3D_sjpr0")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -540,8 +515,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gnup2"]
 next_pass = SubResource("StandardMaterial3D_7dmsb")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -555,8 +528,6 @@ height = 0.1
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e7xft"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.54509807, 0.3529412, 0.16862746, 1)
 roughness = 0.8
 rim_enabled = true
@@ -584,8 +555,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wrnb0"]
 next_pass = SubResource("StandardMaterial3D_aiyyt")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -608,8 +577,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l4ust"]
 next_pass = SubResource("StandardMaterial3D_6he8k")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -632,8 +599,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_48m2j"]
 next_pass = SubResource("StandardMaterial3D_4bt7r")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -656,8 +621,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mr4pv"]
 next_pass = SubResource("StandardMaterial3D_hdhsv")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -680,8 +643,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_61r6r"]
 next_pass = SubResource("StandardMaterial3D_me0wi")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -704,8 +665,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qgbat"]
 next_pass = SubResource("StandardMaterial3D_35irc")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -728,8 +687,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hrdjh"]
 next_pass = SubResource("StandardMaterial3D_s0721")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -752,8 +709,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0eajh"]
 next_pass = SubResource("StandardMaterial3D_i62hp")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -776,8 +731,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p41y0"]
 next_pass = SubResource("StandardMaterial3D_srgum")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -800,8 +753,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t0grd"]
 next_pass = SubResource("StandardMaterial3D_x61l2")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -824,8 +775,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_420cl"]
 next_pass = SubResource("StandardMaterial3D_ke5bd")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -848,8 +797,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hjgad"]
 next_pass = SubResource("StandardMaterial3D_w4f2i")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -872,8 +819,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uohip"]
 next_pass = SubResource("StandardMaterial3D_6sgty")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -896,8 +841,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4k2ws"]
 next_pass = SubResource("StandardMaterial3D_plpn6")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -920,8 +863,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7pc42"]
 next_pass = SubResource("StandardMaterial3D_l24nr")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -944,8 +885,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o5680"]
 next_pass = SubResource("StandardMaterial3D_qhs6v")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -968,8 +907,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dtr1h"]
 next_pass = SubResource("StandardMaterial3D_thcfw")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -992,8 +929,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p0gwn"]
 next_pass = SubResource("StandardMaterial3D_tdk1a")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1016,8 +951,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gwtjr"]
 next_pass = SubResource("StandardMaterial3D_ujvnv")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1040,8 +973,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xbr7q"]
 next_pass = SubResource("StandardMaterial3D_e1a0y")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1064,8 +995,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1davw"]
 next_pass = SubResource("StandardMaterial3D_bgbts")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1088,8 +1017,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kdo0s"]
 next_pass = SubResource("StandardMaterial3D_bleej")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1112,8 +1039,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ed862"]
 next_pass = SubResource("StandardMaterial3D_qxtwi")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1136,8 +1061,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hyakr"]
 next_pass = SubResource("StandardMaterial3D_1hgeu")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1160,8 +1083,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p4su3"]
 next_pass = SubResource("StandardMaterial3D_vbjyn")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1184,8 +1105,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xqlty"]
 next_pass = SubResource("StandardMaterial3D_034mk")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1208,8 +1127,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aebfe"]
 next_pass = SubResource("StandardMaterial3D_djf5k")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1232,8 +1149,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vdawm"]
 next_pass = SubResource("StandardMaterial3D_oot5q")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1256,8 +1171,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7xldp"]
 next_pass = SubResource("StandardMaterial3D_e11x0")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1280,8 +1193,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yrca6"]
 next_pass = SubResource("StandardMaterial3D_3bra7")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1304,8 +1215,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a3du2"]
 next_pass = SubResource("StandardMaterial3D_qxmul")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1328,8 +1237,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vcfnw"]
 next_pass = SubResource("StandardMaterial3D_dsgx5")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1343,8 +1250,6 @@ height = 0.1
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f3qnv"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.54509807, 0.3529412, 0.16862746, 1)
 roughness = 0.8
 rim_enabled = true
@@ -1372,8 +1277,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mlh0w"]
 next_pass = SubResource("StandardMaterial3D_sqw78")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1396,8 +1299,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vw21o"]
 next_pass = SubResource("StandardMaterial3D_hwoge")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1420,8 +1321,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fmwtx"]
 next_pass = SubResource("StandardMaterial3D_qggrb")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1444,8 +1343,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_myjd0"]
 next_pass = SubResource("StandardMaterial3D_cypp4")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1468,8 +1365,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p2mi4"]
 next_pass = SubResource("StandardMaterial3D_7f2cc")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1492,8 +1387,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oi5vd"]
 next_pass = SubResource("StandardMaterial3D_ffbkt")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1516,8 +1409,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d3xnx"]
 next_pass = SubResource("StandardMaterial3D_uiwxs")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1540,8 +1431,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fs0in"]
 next_pass = SubResource("StandardMaterial3D_5bqbu")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1564,8 +1453,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_84wu4"]
 next_pass = SubResource("StandardMaterial3D_op76j")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1588,8 +1475,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qica0"]
 next_pass = SubResource("StandardMaterial3D_h050t")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1612,8 +1497,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qcjy7"]
 next_pass = SubResource("StandardMaterial3D_u2k5x")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1636,8 +1519,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_muykv"]
 next_pass = SubResource("StandardMaterial3D_h6rcf")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1660,8 +1541,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ul6jt"]
 next_pass = SubResource("StandardMaterial3D_672mg")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1684,8 +1563,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_liidm"]
 next_pass = SubResource("StandardMaterial3D_244b1")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1708,8 +1585,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v0mgl"]
 next_pass = SubResource("StandardMaterial3D_36rc5")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1732,8 +1607,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w5cys"]
 next_pass = SubResource("StandardMaterial3D_u257x")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1756,8 +1629,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_le5w7"]
 next_pass = SubResource("StandardMaterial3D_wtiwq")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1780,8 +1651,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_osrgj"]
 next_pass = SubResource("StandardMaterial3D_avndv")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1804,8 +1673,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l0m11"]
 next_pass = SubResource("StandardMaterial3D_ol61w")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1828,8 +1695,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3tiff"]
 next_pass = SubResource("StandardMaterial3D_2gb13")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1852,8 +1717,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p7tx1"]
 next_pass = SubResource("StandardMaterial3D_get3l")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1876,8 +1739,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y2ja6"]
 next_pass = SubResource("StandardMaterial3D_33qj0")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1900,8 +1761,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0x4b5"]
 next_pass = SubResource("StandardMaterial3D_anwgn")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1924,8 +1783,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_52d05"]
 next_pass = SubResource("StandardMaterial3D_5vgru")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1948,8 +1805,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qs3fi"]
 next_pass = SubResource("StandardMaterial3D_jv0m4")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1972,8 +1827,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g72vf"]
 next_pass = SubResource("StandardMaterial3D_bq0lb")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -1996,8 +1849,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_awoua"]
 next_pass = SubResource("StandardMaterial3D_3f6kb")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2020,8 +1871,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f568y"]
 next_pass = SubResource("StandardMaterial3D_oy31u")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2044,8 +1893,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rc7dr"]
 next_pass = SubResource("StandardMaterial3D_7yvmk")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2068,8 +1915,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_61xi5"]
 next_pass = SubResource("StandardMaterial3D_5eefu")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2092,8 +1937,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rk1um"]
 next_pass = SubResource("StandardMaterial3D_f6ged")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2116,8 +1959,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rbmq4"]
 next_pass = SubResource("StandardMaterial3D_t3fgr")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2140,8 +1981,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wghw5"]
 next_pass = SubResource("StandardMaterial3D_uurse")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2164,8 +2003,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_at0fq"]
 next_pass = SubResource("StandardMaterial3D_2v65h")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2188,8 +2025,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vk66p"]
 next_pass = SubResource("StandardMaterial3D_7fkvq")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2212,8 +2047,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3jeac"]
 next_pass = SubResource("StandardMaterial3D_yg3tg")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2236,8 +2069,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f4xgp"]
 next_pass = SubResource("StandardMaterial3D_of2am")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2260,8 +2091,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tm4wk"]
 next_pass = SubResource("StandardMaterial3D_grt3a")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2284,8 +2113,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_83w3t"]
 next_pass = SubResource("StandardMaterial3D_h34ev")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2308,8 +2135,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uju1i"]
 next_pass = SubResource("StandardMaterial3D_cdxf7")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2332,8 +2157,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d05gy"]
 next_pass = SubResource("StandardMaterial3D_eo71x")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2356,8 +2179,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_87xhv"]
 next_pass = SubResource("StandardMaterial3D_fuw61")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2380,8 +2201,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r65ex"]
 next_pass = SubResource("StandardMaterial3D_blqvh")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2404,8 +2223,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2gr3q"]
 next_pass = SubResource("StandardMaterial3D_cik2k")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2428,8 +2245,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yaold"]
 next_pass = SubResource("StandardMaterial3D_griid")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2452,8 +2267,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_05emh"]
 next_pass = SubResource("StandardMaterial3D_gr5uv")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2467,8 +2280,6 @@ height = 0.1
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ns2n7"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.54509807, 0.3529412, 0.16862746, 1)
 roughness = 0.8
 rim_enabled = true
@@ -2496,8 +2307,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q2rox"]
 next_pass = SubResource("StandardMaterial3D_1evry")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2520,8 +2329,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_phths"]
 next_pass = SubResource("StandardMaterial3D_0yk7i")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2544,8 +2351,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0727i"]
 next_pass = SubResource("StandardMaterial3D_8br6o")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2568,8 +2373,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5vnxm"]
 next_pass = SubResource("StandardMaterial3D_bca2e")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2592,8 +2395,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nsqwm"]
 next_pass = SubResource("StandardMaterial3D_vporn")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2616,8 +2417,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bv5na"]
 next_pass = SubResource("StandardMaterial3D_xlpj6")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2640,8 +2439,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_itwqp"]
 next_pass = SubResource("StandardMaterial3D_5byvf")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2664,8 +2461,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_muito"]
 next_pass = SubResource("StandardMaterial3D_23qcj")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2688,8 +2483,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xuvoo"]
 next_pass = SubResource("StandardMaterial3D_rct4q")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2712,8 +2505,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7row2"]
 next_pass = SubResource("StandardMaterial3D_uxyp2")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2736,8 +2527,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qm6f2"]
 next_pass = SubResource("StandardMaterial3D_iwbxt")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2760,8 +2549,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jkd8j"]
 next_pass = SubResource("StandardMaterial3D_ihv2k")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2784,8 +2571,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hjvbx"]
 next_pass = SubResource("StandardMaterial3D_53e6y")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2808,8 +2593,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e78yu"]
 next_pass = SubResource("StandardMaterial3D_61n2l")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2832,8 +2615,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n8aci"]
 next_pass = SubResource("StandardMaterial3D_2mclb")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2856,8 +2637,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t3kub"]
 next_pass = SubResource("StandardMaterial3D_00ucp")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2880,8 +2659,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4nf5u"]
 next_pass = SubResource("StandardMaterial3D_e7vwm")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2904,8 +2681,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_81xk0"]
 next_pass = SubResource("StandardMaterial3D_fqcco")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2928,8 +2703,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_motj3"]
 next_pass = SubResource("StandardMaterial3D_g54kx")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2952,8 +2725,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_afxcy"]
 next_pass = SubResource("StandardMaterial3D_3bk62")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -2976,8 +2747,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_te1vk"]
 next_pass = SubResource("StandardMaterial3D_28ber")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3000,8 +2769,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lko0q"]
 next_pass = SubResource("StandardMaterial3D_wkgh0")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3024,8 +2791,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jnmte"]
 next_pass = SubResource("StandardMaterial3D_m630x")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3048,8 +2813,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wapmd"]
 next_pass = SubResource("StandardMaterial3D_o2xwt")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3072,8 +2835,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5ggen"]
 next_pass = SubResource("StandardMaterial3D_mw52h")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3096,8 +2857,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vqk4m"]
 next_pass = SubResource("StandardMaterial3D_jeqfv")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3120,8 +2879,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_olmgg"]
 next_pass = SubResource("StandardMaterial3D_xwtr8")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3144,8 +2901,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avsnk"]
 next_pass = SubResource("StandardMaterial3D_u7ceq")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3168,8 +2923,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gs2kp"]
 next_pass = SubResource("StandardMaterial3D_dmcho")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3192,8 +2945,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ur8wq"]
 next_pass = SubResource("StandardMaterial3D_mvslx")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8784314, 0.62352943, 0.24313726, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3216,8 +2967,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3h4of"]
 next_pass = SubResource("StandardMaterial3D_uq4m7")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3240,8 +2989,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8oqqq"]
 next_pass = SubResource("StandardMaterial3D_m6aek")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.65882355, 0.85490197, 0.8627451, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3264,8 +3011,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c0jwc"]
 next_pass = SubResource("StandardMaterial3D_1ho71")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3288,8 +3033,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tjx5x"]
 next_pass = SubResource("StandardMaterial3D_xo8jg")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.60784316, 0.13333334, 0.14901961, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3312,8 +3055,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tr478"]
 next_pass = SubResource("StandardMaterial3D_j2v53")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3336,8 +3077,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dvait"]
 next_pass = SubResource("StandardMaterial3D_acp2p")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.1764706, 0.41568628, 0.30980393, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -3351,8 +3090,6 @@ height = 0.1
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sio5r"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8392157, 0.15686275, 0.15686275, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3371,8 +3108,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.78, 1.88, 0.72999996)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vhy3n"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8666667, 0.8666667, 0.8666667, 1)
 roughness = 0.3
 rim_enabled = true
@@ -3391,8 +3126,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.058000002, 0.408, 0.058000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aea1f"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3411,8 +3144,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fa7vq"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3431,8 +3162,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjwws"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3451,8 +3180,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p774y"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3471,8 +3198,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bwiww"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3491,8 +3216,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_38lrc"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3511,8 +3234,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jsepo"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3531,8 +3252,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pc5yk"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3551,8 +3270,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bwem7"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3571,8 +3288,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x36n6"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3591,8 +3306,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c34db"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3611,8 +3324,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_elu3p"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3631,8 +3342,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.47, 0.32000002, 0.35000002)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5xcdk"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8392157, 0.039215688, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3651,8 +3360,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.77, 0.06, 0.77)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rxcx7"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8392157, 0.039215688, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3671,8 +3378,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.052, 0.712, 0.052)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uh5dy"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8392157, 0.039215688, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3691,8 +3396,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.052, 0.712, 0.052)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ksndq"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8392157, 0.039215688, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3711,8 +3414,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.052, 0.712, 0.052)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6j47e"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8392157, 0.039215688, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3730,129 +3431,7 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_c4exm"]
 size = Vector3(0.052, 0.712, 0.052)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wl0jb"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_axlgh"]
-size = Vector3(0.42, 0.04, 0.42)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b1r8x"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_rh1hu"]
-size = Vector3(0.436, 0.056, 0.436)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ob0c3"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_y0w1i"]
-size = Vector3(0.42, 0.42, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iyemv"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_iyn5l"]
-size = Vector3(0.436, 0.436, 0.056)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gwllq"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_tru0m"]
-size = Vector3(0.03, 0.44, 0.03)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2pyy1"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_spjdo"]
-size = Vector3(0.04, 0.45, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3n51q"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_rkcn5"]
-size = Vector3(0.03, 0.44, 0.03)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jy713"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_p6dnt"]
-size = Vector3(0.04, 0.45, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2fib3"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_i8tr8"]
-size = Vector3(0.03, 0.44, 0.03)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ggc4x"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_8jduq"]
-size = Vector3(0.04, 0.45, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wvl2a"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_3sbdw"]
-size = Vector3(0.03, 0.44, 0.03)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gaspj"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_khubo"]
-size = Vector3(0.04, 0.45, 0.04)
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gh227"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3871,8 +3450,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.436, 0.056, 0.436)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vmeao"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3891,8 +3468,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.436, 0.436, 0.056)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2b3tq"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3911,8 +3486,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.04, 0.45, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4vmsc"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3931,8 +3504,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.04, 0.45, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8n38f"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3951,8 +3522,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.04, 0.45, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wo0ua"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3971,8 +3540,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.04, 0.45, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n5467"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -3991,8 +3558,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.436, 0.056, 0.436)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rj484"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4011,8 +3576,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.436, 0.436, 0.056)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u4l5g"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4031,8 +3594,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.04, 0.45, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crjtb"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4051,8 +3612,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.04, 0.45, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6x0d2"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4071,8 +3630,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.04, 0.45, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rekyu"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4090,126 +3647,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_m1522"]
 size = Vector3(0.04, 0.45, 0.04)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ax6j"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_dx5dj"]
-size = Vector3(0.42, 0.04, 0.42)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jhnhi"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_si73c"]
-size = Vector3(0.436, 0.056, 0.436)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b40x1"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_3sauq"]
-size = Vector3(0.42, 0.42, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2bq05"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_nc48o"]
-size = Vector3(0.436, 0.436, 0.056)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cg0yc"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_d6kh4"]
-size = Vector3(0.03, 0.44, 0.03)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_imjux"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_beafo"]
-size = Vector3(0.04, 0.45, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rg7j3"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_oekhn"]
-size = Vector3(0.03, 0.44, 0.03)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oig84"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_mt7k8"]
-size = Vector3(0.04, 0.45, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x4ggy"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_py6u4"]
-size = Vector3(0.03, 0.44, 0.03)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k53nv"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_aiwbp"]
-size = Vector3(0.04, 0.45, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t18be"]
-diffuse_mode = 3
-specular_mode = 1
-albedo_color = Color(0.972549, 0.9764706, 0.98039216, 1)
-roughness = 0.8
-rim_enabled = true
-rim = 0.25
-rim_tint = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_7csdp"]
-size = Vector3(0.03, 0.44, 0.03)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cdglt"]
-cull_mode = 1
-shading_mode = 0
-albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_kcyrr"]
-size = Vector3(0.04, 0.45, 0.04)
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tyq38"]
 cull_mode = 1
 shading_mode = 0
@@ -4220,8 +3657,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0luyw"]
 next_pass = SubResource("StandardMaterial3D_tyq38")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -4244,8 +3679,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wsemn"]
 next_pass = SubResource("StandardMaterial3D_n0old")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.49803922, 0.30980393, 0.14117648, 0.85)
 roughness = 0.15
 rim_enabled = true
@@ -4268,8 +3701,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xacb4"]
 next_pass = SubResource("StandardMaterial3D_hnnlk")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8, 0.25, 0.75)
 roughness = 0.1
 rim_enabled = true
@@ -4292,8 +3723,6 @@ grow_amount = 0.003
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lfbri"]
 next_pass = SubResource("StandardMaterial3D_67611")
 transparency = 1
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8, 0.25, 0.75)
 roughness = 0.1
 rim_enabled = true
@@ -4315,8 +3744,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_npcrw"]
 next_pass = SubResource("StandardMaterial3D_y7hvl")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.41960785, 0.22745098, 0.11764706, 1)
 roughness = 0.7
 rim_enabled = true
@@ -4338,8 +3765,6 @@ grow_amount = 0.003
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0o6xs"]
 next_pass = SubResource("StandardMaterial3D_q4u0s")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4361,8 +3786,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ol5q5"]
 next_pass = SubResource("StandardMaterial3D_xmfv6")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.41960785, 0.22745098, 0.11764706, 1)
 roughness = 0.7
 rim_enabled = true
@@ -4384,8 +3807,6 @@ grow_amount = 0.003
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qte2a"]
 next_pass = SubResource("StandardMaterial3D_iklwp")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4407,8 +3828,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_16l3d"]
 next_pass = SubResource("StandardMaterial3D_xej0n")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.41960785, 0.22745098, 0.11764706, 1)
 roughness = 0.7
 rim_enabled = true
@@ -4430,8 +3849,6 @@ grow_amount = 0.003
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ettea"]
 next_pass = SubResource("StandardMaterial3D_0sqte")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4453,8 +3870,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i0ll6"]
 next_pass = SubResource("StandardMaterial3D_3em4n")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.41960785, 0.22745098, 0.11764706, 1)
 roughness = 0.7
 rim_enabled = true
@@ -4476,8 +3891,6 @@ grow_amount = 0.003
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ct6i1"]
 next_pass = SubResource("StandardMaterial3D_mvn27")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4491,8 +3904,6 @@ height = 0.04
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xfuts"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.6117647, 0.3529412, 0.18039216, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4511,8 +3922,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(1.324, 0.644, 0.47399998)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5tcot"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.41960785, 0.22745098, 0.11764706, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4531,8 +3940,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(1.3560001, 0.046, 0.506)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1ojub"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9098039, 0.8352941, 0.65882355, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4559,8 +3966,6 @@ grow_amount = 0.005
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crej7"]
 next_pass = SubResource("StandardMaterial3D_rpqjy")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4582,8 +3987,6 @@ grow_amount = 0.005
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e48st"]
 next_pass = SubResource("StandardMaterial3D_b5n6k")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.16862746, 0.1764706, 0.25882354, 1)
 roughness = 0.7
 rim_enabled = true
@@ -4597,8 +4000,6 @@ height = 0.05
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b0abk"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.5529412, 0.6, 0.68235296, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4610,8 +4011,6 @@ radius = 0.05
 height = 0.05
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3bmhf"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9098039, 0.8352941, 0.65882355, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4638,8 +4037,6 @@ grow_amount = 0.005
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0x0eh"]
 next_pass = SubResource("StandardMaterial3D_3h1om")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4661,8 +4058,6 @@ grow_amount = 0.005
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qmv0c"]
 next_pass = SubResource("StandardMaterial3D_3fbbt")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.16862746, 0.1764706, 0.25882354, 1)
 roughness = 0.7
 rim_enabled = true
@@ -4676,8 +4071,6 @@ height = 0.05
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vq5wq"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.5529412, 0.6, 0.68235296, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4689,8 +4082,6 @@ radius = 0.05
 height = 0.05
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_edh3j"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.23921569, 0.13725491, 0.078431375, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4718,8 +4109,6 @@ emission_energy_multiplier = 1.6
 size = Vector2(0.26, 0.09)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wetna"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.8156863, 0, 0, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4738,8 +4127,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eal4b"]
 next_pass = SubResource("StandardMaterial3D_cfoea")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4761,8 +4148,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3rvlu"]
 next_pass = SubResource("StandardMaterial3D_5s5wj")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4784,8 +4169,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kxiek"]
 next_pass = SubResource("StandardMaterial3D_8snm1")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9137255, 0.76862746, 0.41568628, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4799,8 +4182,6 @@ height = 0.03
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1g11m"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.7882353, 0.7058824, 0.5411765, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4819,8 +4200,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e16cg"]
 next_pass = SubResource("StandardMaterial3D_0r8ib")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.5529412, 0.6, 0.68235296, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4842,8 +4221,6 @@ grow_amount = 0.003
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7hb5c"]
 next_pass = SubResource("StandardMaterial3D_p6jod")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.06666667, 0.06666667, 0.06666667, 1)
 roughness = 0.15
 rim_enabled = true
@@ -4857,8 +4234,6 @@ height = 0.01
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6lwsp"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -4872,8 +4247,6 @@ height = 0.012
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sn5pj"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4892,8 +4265,6 @@ grow_amount = 0.004
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jkn8j"]
 next_pass = SubResource("StandardMaterial3D_3o7ii")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.5529412, 0.6, 0.68235296, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4907,8 +4278,6 @@ height = 0.05
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4enj4"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.87058824, 0.8862745, 0.9019608, 1)
 roughness = 0.3
 rim_enabled = true
@@ -4927,8 +4296,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.02, 0.02, 0.228)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4xpal"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.41960785, 0.22745098, 0.11764706, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4947,8 +4314,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(1.34, 0.055, 0.49)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xk0p4"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.972549, 0.88235295, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4967,8 +4332,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.92399997, 0.464, 0.053999998)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lvlid"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.972549, 0.88235295, 1)
 roughness = 0.8
 rim_enabled = true
@@ -4987,8 +4350,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.92399997, 0.464, 0.053999998)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u4x2o"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.8784314, 0.4, 1)
 roughness = 0.8
 rim_enabled = true
@@ -5007,8 +4368,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.92399997, 0.594, 0.053999998)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o2yei"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.13333334, 0.13333334, 0.13333334, 1)
 roughness = 0.8
 rim_enabled = true
@@ -5045,8 +4404,6 @@ emission_energy_multiplier = 1.5
 size = Vector2(0.012, 0.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ptep8"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.16862746, 0.5764706, 0.28235295, 1)
 roughness = 0.8
 rim_enabled = true
@@ -5095,8 +4452,6 @@ radius = 0.05
 height = 0.1
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vtgqw"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.2, 0.2, 0.2, 1)
 roughness = 0.8
 rim_enabled = true
@@ -5107,8 +4462,6 @@ rim_tint = 0.6
 size = Vector3(0.015, 1.9, 0.015)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cmdbh"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.2, 0.2, 0.2, 1)
 roughness = 0.8
 rim_enabled = true
@@ -5119,8 +4472,6 @@ rim_tint = 0.6
 size = Vector3(0.015, 1.9, 0.015)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_633ka"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5131,8 +4482,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yobln"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5143,8 +4492,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_61ll4"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5155,8 +4502,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ps7fh"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5167,8 +4512,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v3ebd"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5179,8 +4522,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s1xnu"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5191,8 +4532,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ma6dt"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5203,8 +4542,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vhn1s"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5215,8 +4552,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i027v"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5227,8 +4562,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wha6x"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5239,8 +4572,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lyj4t"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5251,8 +4582,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t7qbh"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5263,8 +4592,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ps2fj"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5275,8 +4602,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_skreo"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5287,8 +4612,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l5vl2"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5299,8 +4622,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3xjae"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5311,8 +4632,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8ootk"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5323,8 +4642,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_253rw"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5335,8 +4652,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ff7oa"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5347,8 +4662,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jd30j"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5359,8 +4672,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_klwgp"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5371,8 +4682,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b5ytw"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5383,8 +4692,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_blkxw"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5395,8 +4702,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3hu4p"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5407,8 +4712,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_24fdx"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5419,8 +4722,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nlwxc"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5431,8 +4732,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7hdkr"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5443,8 +4742,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dfmh4"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5455,8 +4752,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cg2s0"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5467,8 +4762,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8r7qb"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5479,8 +4772,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eqsui"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5491,8 +4782,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f03ol"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5503,8 +4792,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_746k4"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5515,8 +4802,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iy0hw"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5527,8 +4812,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xji1c"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5539,8 +4822,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kkgr8"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5551,8 +4832,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_amkdx"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5563,8 +4842,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i2vku"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5575,8 +4852,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b2vns"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5587,8 +4862,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0ggcp"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5599,8 +4872,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5cd5r"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5611,8 +4882,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1n5m2"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5623,8 +4892,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8gs3r"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5635,8 +4902,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pg7nf"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5647,8 +4912,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_syxe3"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5659,8 +4922,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bm8hf"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5671,8 +4932,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q8qw5"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5683,8 +4942,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jq07i"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5695,8 +4952,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2pask"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5707,8 +4962,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dchrj"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5719,8 +4972,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hl6p8"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5731,8 +4982,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pp1sy"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5743,8 +4992,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a10tg"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5755,8 +5002,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_25tje"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5767,8 +5012,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_krh1g"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5779,8 +5022,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qu2au"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5791,8 +5032,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s1qvs"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5803,8 +5042,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gn8qi"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5815,8 +5052,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_esyaq"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5827,8 +5062,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0ckuj"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5839,8 +5072,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6d4xo"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5851,8 +5082,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ubguh"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5863,8 +5092,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m2pqk"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5875,8 +5102,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_okmvh"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5887,8 +5112,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b65db"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5899,8 +5122,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u6m1e"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.9019608, 0.22352941, 0.27450982, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5911,8 +5132,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gi4hw"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0.74509805, 0.043137256, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5923,8 +5142,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_825pk"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.22745098, 0.5254902, 1, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5935,8 +5152,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7xphs"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.21960784, 0.6901961, 0, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5947,8 +5162,6 @@ rim_tint = 0.6
 size = Vector3(0.16, 0.2, 0.01)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ogpkl"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(1, 0, 0.43137255, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5967,8 +5180,6 @@ grow_amount = 0.006
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k2nxt"]
 next_pass = SubResource("StandardMaterial3D_1wuwh")
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.2901961, 0.30588236, 0.4117647, 1)
 roughness = 0.7
 rim_enabled = true
@@ -5982,8 +5193,6 @@ height = 0.1
 radial_segments = 20
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_evdum"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.5529412, 0.43137255, 0.3882353, 1)
 roughness = 0.8
 rim_enabled = true
@@ -6002,8 +5211,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.61200005, 0.026999999, 0.132)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_202jj"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.5529412, 0.43137255, 0.3882353, 1)
 roughness = 0.8
 rim_enabled = true
@@ -6022,8 +5229,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.61200005, 0.026999999, 0.132)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nhxy4"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.5529412, 0.43137255, 0.3882353, 1)
 roughness = 0.8
 rim_enabled = true
@@ -6042,8 +5247,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.61200005, 0.026999999, 0.132)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pg7rd"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.5529412, 0.43137255, 0.3882353, 1)
 roughness = 0.8
 rim_enabled = true
@@ -6062,8 +5265,6 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 size = Vector3(0.61200005, 0.026999999, 0.132)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ed4qm"]
-diffuse_mode = 3
-specular_mode = 1
 albedo_color = Color(0.2901961, 0.30588236, 0.4117647, 1)
 roughness = 0.8
 rim_enabled = true
@@ -7294,69 +6495,6 @@ material_override = SubResource("StandardMaterial3D_xjb4p")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_c4exm")
 
-[node name="Cadeira" type="Node3D" parent="MesaDePlastico" unique_id=557792440]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2.38, -0.8, 2)
-
-[node name="Caixa" type="MeshInstance3D" parent="MesaDePlastico/Cadeira" unique_id=927173058]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
-material_override = SubResource("StandardMaterial3D_wl0jb")
-mesh = SubResource("BoxMesh_axlgh")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira/Caixa" unique_id=975183701]
-material_override = SubResource("StandardMaterial3D_b1r8x")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_rh1hu")
-
-[node name="Caixa2" type="MeshInstance3D" parent="MesaDePlastico/Cadeira" unique_id=1054122112]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0.2)
-material_override = SubResource("StandardMaterial3D_ob0c3")
-mesh = SubResource("BoxMesh_y0w1i")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira/Caixa2" unique_id=1760010528]
-material_override = SubResource("StandardMaterial3D_iyemv")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_iyn5l")
-
-[node name="Caixa3" type="MeshInstance3D" parent="MesaDePlastico/Cadeira" unique_id=686455465]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.22, -0.18)
-material_override = SubResource("StandardMaterial3D_gwllq")
-mesh = SubResource("BoxMesh_tru0m")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira/Caixa3" unique_id=48805491]
-material_override = SubResource("StandardMaterial3D_2pyy1")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_spjdo")
-
-[node name="Caixa4" type="MeshInstance3D" parent="MesaDePlastico/Cadeira" unique_id=881318128]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.22, 0.18)
-material_override = SubResource("StandardMaterial3D_3n51q")
-mesh = SubResource("BoxMesh_rkcn5")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira/Caixa4" unique_id=1609560478]
-material_override = SubResource("StandardMaterial3D_jy713")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_p6dnt")
-
-[node name="Caixa5" type="MeshInstance3D" parent="MesaDePlastico/Cadeira" unique_id=1820183406]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.22, -0.18)
-material_override = SubResource("StandardMaterial3D_2fib3")
-mesh = SubResource("BoxMesh_i8tr8")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira/Caixa5" unique_id=854259717]
-material_override = SubResource("StandardMaterial3D_ggc4x")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_8jduq")
-
-[node name="Caixa6" type="MeshInstance3D" parent="MesaDePlastico/Cadeira" unique_id=585647877]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.22, 0.18)
-material_override = SubResource("StandardMaterial3D_wvl2a")
-mesh = SubResource("BoxMesh_3sbdw")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira/Caixa6" unique_id=49986131]
-material_override = SubResource("StandardMaterial3D_gaspj")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_khubo")
-
 [node name="Cadeira2" type="Node3D" parent="MesaDePlastico" unique_id=729815188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -0.8, 2.62)
 
@@ -7482,69 +6620,6 @@ mesh = SubResource("BoxMesh_2tsqt")
 material_override = SubResource("StandardMaterial3D_71was")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_m1522")
-
-[node name="Cadeira4" type="Node3D" parent="MesaDePlastico" unique_id=1149357591]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -3, -0.8, 1.38)
-
-[node name="Caixa" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4" unique_id=1154466379]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
-material_override = SubResource("StandardMaterial3D_6ax6j")
-mesh = SubResource("BoxMesh_dx5dj")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4/Caixa" unique_id=256646874]
-material_override = SubResource("StandardMaterial3D_jhnhi")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_si73c")
-
-[node name="Caixa2" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4" unique_id=307716795]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0.2)
-material_override = SubResource("StandardMaterial3D_b40x1")
-mesh = SubResource("BoxMesh_3sauq")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4/Caixa2" unique_id=268817275]
-material_override = SubResource("StandardMaterial3D_2bq05")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_nc48o")
-
-[node name="Caixa3" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4" unique_id=79536756]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.22, -0.18)
-material_override = SubResource("StandardMaterial3D_cg0yc")
-mesh = SubResource("BoxMesh_d6kh4")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4/Caixa3" unique_id=2070170084]
-material_override = SubResource("StandardMaterial3D_imjux")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_beafo")
-
-[node name="Caixa4" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4" unique_id=1187218736]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.22, 0.18)
-material_override = SubResource("StandardMaterial3D_rg7j3")
-mesh = SubResource("BoxMesh_oekhn")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4/Caixa4" unique_id=1117342431]
-material_override = SubResource("StandardMaterial3D_oig84")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_mt7k8")
-
-[node name="Caixa5" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4" unique_id=403529980]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.22, -0.18)
-material_override = SubResource("StandardMaterial3D_x4ggy")
-mesh = SubResource("BoxMesh_py6u4")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4/Caixa5" unique_id=1683551729]
-material_override = SubResource("StandardMaterial3D_k53nv")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_aiwbp")
-
-[node name="Caixa6" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4" unique_id=983210560]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.22, 0.18)
-material_override = SubResource("StandardMaterial3D_t18be")
-mesh = SubResource("BoxMesh_7csdp")
-
-[node name="Contorno" type="MeshInstance3D" parent="MesaDePlastico/Cadeira4/Caixa6" unique_id=446532445]
-material_override = SubResource("StandardMaterial3D_cdglt")
-cast_shadow = 0
-mesh = SubResource("BoxMesh_kcyrr")
 
 [node name="Garrafa" type="Node3D" parent="MesaDePlastico" unique_id=898772376]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, -0.060000002, 2.05)
@@ -8468,3 +7543,86 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.3, -0.8, 2.05)
 
 [node name="Calendario" parent="Boteco" instance=ExtResource("11_calen")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.14, 1.3, 0.25)
+
+[node name="Reflexo" type="ReflectionProbe" parent="Iluminacao"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+size = Vector3(8.4, 3.9, 6.4)
+box_projection = true
+interior = true
+
+[node name="Sombra" parent="Banquetas/Banqueta" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.2, 0, 0, 0, 1, 0, 0, 0, 0.2, -0.8, -0.8, -1.95)
+instance_shader_parameters/espalha = 0.22
+instance_shader_parameters/redonda = 1.0
+instance_shader_parameters/forca = 0.55
+
+[node name="Sombra" parent="Banquetas/Banqueta2" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.2, 0, 0, 0, 1, 0, 0, 0, 0.2, 0.2, -0.8, -1.95)
+instance_shader_parameters/espalha = 0.22
+instance_shader_parameters/redonda = 1.0
+instance_shader_parameters/forca = 0.55
+
+[node name="Sombra" parent="Banquetas/Banqueta3" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.2, 0, 0, 0, 1, 0, 0, 0, 0.2, 1.2, -0.8, -1.95)
+instance_shader_parameters/espalha = 0.22
+instance_shader_parameters/redonda = 1.0
+instance_shader_parameters/forca = 0.55
+
+[node name="Sombra" parent="Banquetas/Banqueta4" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.2, 0, 0, 0, 1, 0, 0, 0, 0.2, 2.2, -0.8, -1.95)
+instance_shader_parameters/espalha = 0.22
+instance_shader_parameters/redonda = 1.0
+instance_shader_parameters/forca = 0.55
+
+[node name="Sombra" parent="Banquetas/Banqueta5" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.2, 0, 0, 0, 1, 0, 0, 0, 0.2, 3.2, -0.8, -1.95)
+instance_shader_parameters/espalha = 0.22
+instance_shader_parameters/redonda = 1.0
+instance_shader_parameters/forca = 0.55
+
+[node name="Sombra" parent="Engradados" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.93, 0, 0, 0, 1, 0, 0, 0, 1.05, 3.31, -0.8, 2.39)
+instance_shader_parameters/espalha = 0.28
+instance_shader_parameters/forca = 0.8
+
+[node name="Sombra" parent="MesaDePlastico" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.7, 0, 0, 0, 1, 0, 0, 0, 0.7, -3, -0.8, 2)
+instance_shader_parameters/espalha = 0.3
+instance_shader_parameters/forca = 0.5
+
+[node name="Sombra" parent="MesaDePlastico/Cadeira2" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.42, 0, 0, 0, 1, 0, 0, 0, 0.42, 0, 0, 0)
+instance_shader_parameters/espalha = 0.2
+instance_shader_parameters/forca = 0.6
+
+[node name="Sombra" parent="MesaDePlastico/Cadeira3" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.42, 0, 0, 0, 1, 0, 0, 0, 0.42, 0, 0, 0)
+instance_shader_parameters/espalha = 0.2
+instance_shader_parameters/forca = 0.6
+
+[node name="Sombra" parent="Geladeira/Caixa" instance=ExtResource("20_sombra")]
+transform = Transform3D(0.75, 0, 0, 0, 1, 0, 0, 0, 0.7, 0, -0.925, 0)
+instance_shader_parameters/espalha = 0.28
+instance_shader_parameters/forca = 0.8
+
+[node name="Sombra" parent="Radiola" instance=ExtResource("20_sombra")]
+transform = Transform3D(1.3, 0, 0, 0, 1, 0, 0, 0, 0.45, 0, 0, 0)
+instance_shader_parameters/espalha = 0.22
+instance_shader_parameters/forca = 0.7
+
+[node name="Quinas" type="Node3D" parent="."]
+
+[node name="Fundo" parent="Quinas" instance=ExtResource("21_quina")]
+transform = Transform3D(8.3, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.8, -3.15)
+
+[node name="Esquerda" parent="Quinas" instance=ExtResource("21_quina")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -6.3, 0, 0, -4.15, -0.8, 0)
+
+[node name="Direita" parent="Quinas" instance=ExtResource("21_quina")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 6.3, 0, 0, 4.15, -0.8, 0)
+
+[node name="Frente" parent="Quinas" instance=ExtResource("21_quina")]
+transform = Transform3D(-8.3, 0, 0, 0, 1, 0, 0, 0, -1, 0, -0.8, 3.15)
+
+[node name="PeDoBalcao" parent="Quinas" instance=ExtResource("21_quina")]
+transform = Transform3D(5, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.8, -2.2)

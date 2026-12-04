@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://cenas/pecas/sombra_de_contato.tscn" id="90_sombra"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_221ga"]
 transparency = 1
 albedo_color = Color(0.85, 0.97, 0.92, 0.22)
@@ -193,3 +195,9 @@ mesh = SubResource("SphereMesh_0gjwy")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.215, 0)
 material_override = SubResource("StandardMaterial3D_ndvti")
 mesh = SubResource("CylinderMesh_qr4uh")
+
+[node name="Sombra" parent="." instance=ExtResource("90_sombra")]
+transform = Transform3D(0.14, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0, 0)
+instance_shader_parameters/espalha = 0.06
+instance_shader_parameters/redonda = 1.0
+instance_shader_parameters/forca = 0.6

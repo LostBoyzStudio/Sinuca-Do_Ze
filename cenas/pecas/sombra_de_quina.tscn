@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://cenas/pecas/sombra_de_quina.gdshader" id="1_sh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_quina"]
+shader = ExtResource("1_sh")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_quina"]
+size = Vector2(1, 1)
+
+[node name="SombraDeQuina" type="Node3D"]
+editor_description = "Sombra onde a parede (ou o balcão) encontra o chão: uma faixa no chão e outra no pé da parede, escuras na quina. Ponha na linha da quina, com o eixo Z apontando para dentro da sala (gire só em Y), e estique em X (scale.x) do comprimento da parede. A força fica no material (forca)."
+
+[node name="Chao" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.3, 0, 0.004, 0.15)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quina")
+surface_material_override/0 = SubResource("ShaderMaterial_quina")
+
+[node name="Parede" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 0.3, 0, -1, 0, 0, 0.15, 0.004)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_quina")
+surface_material_override/0 = SubResource("ShaderMaterial_quina")

@@ -44,7 +44,9 @@ Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e t
 | `cenas/personagens/` + `personagens/personagem.gd` | Adversários (base + variantes herdadas): comportamento, poses e cinemática inversa; o "fiscal" da trapaça e quem joga na vez do bot |
 | `personagens/corpo.gd` | Monta o corpo cartoon: esqueleto, malha com pele, rosto, chapéus, celular e copo |
 | `view.gd` | Mesa, bolas, taco, mira, câmeras (1ª pessoa / aberta / de cima) e reação aos eventos |
-| `toon.gd` | Fábrica de malhas cartoon: luz toon + contorno preto |
+| `toon.gd` | Fábrica de malhas cartoon: luz toon + contorno preto (personagens e peças) |
+| `materiais.gd` + `malhas.gd` | Materiais com relevo e brilho da mesa e das bolas (madeira envernizada, feltro, couro, resina) e a caixa de quinas arredondadas |
+| `texturas/` | Texturas do bar e da mesa, cada uma com mapa de relevo (`_n`) e de brilho (`_r`), geradas sem emenda |
 | `worlds.gd` | Gerente de cenários: liga a cena do mundo, passa o céu e a luz para o bar, acha o lugar do adversário |
 | `cenas/mundos/` + `mundos/mundo.gd` | Cenários do roguelite (praia, arraial, lua) montados com peças |
 | `cenas/pecas/` + `mundos/*.gd` | Peças de cenário reaproveitáveis e comportamentos pequenos (gira, onda, chama, balança, biruta, varal, fogos, céu estrelado) |
@@ -78,6 +80,12 @@ Tudo que é cenário, andar, mundo, perk e personagem se edita no editor do Godo
 - `LugarDoAdversario` (marcador): onde o adversário fica em pé. Ele sempre vira de frente para a mesa.
   O bar tem o mesmo marcador em `cenas/bar.tscn`.
 - Varal de bandeirinhas: mude `ponta_a` e `ponta_b` no inspetor e o varal se refaz na hora.
+- **Sombra no pé das coisas** (o celular não tem oclusão de ambiente, então a gente pinta):
+  - `cenas/pecas/sombra_de_contato.tscn`: ponha no chão, no meio do objeto, com escala X/Z = tamanho da base
+    em metros. Em *Instance Shader Parameters*: `forca` (escuridão), `espalha` (até onde vai, em metros) e
+    `redonda` (0 = base quadrada, 1 = redonda). A mesa de sinuca já tem a dela (`view.gd`).
+  - `cenas/pecas/sombra_de_quina.tscn`: faixa onde a parede (ou o balcão) encontra o chão. Ponha na quina,
+    com o Z apontando para dentro da sala (gire só em Y), e estique em X do comprimento da parede.
 
 **Peça nova** — crie uma cena 3D em `cenas/pecas/` com o pé em `y = 0`.
 - Para mudar a cor pelo inspetor: coloque o script `scripts/mundos/adereco.gd` na raiz.

@@ -9,6 +9,8 @@ const Bar := preload("res://scripts/bar.gd")
 const Fx := preload("res://scripts/fx.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Worlds := preload("res://scripts/worlds.gd")
+const Malhas := preload("res://scripts/malhas.gd")
+const Materiais := preload("res://scripts/materiais.gd")
 const COLORS := [Color("fffbea"), Color("ffc300"), Color("1b5fe6"), Color("ef233c"), Color("8e2de2"),
 	Color("ff7b00"), Color("13a34a"), Color("9b2226"), Color("161616")]
 
@@ -64,8 +66,10 @@ const BRIDGE_FROM_GRIP := 0.95 ## Da mão do taco até a ponte (braço da ponte 
 const TIP_TO_GRIP := 1.203 ## Da ponta do taco até a mão (0.553 + 0.65, ver GRIP do personagem).
 const BOT_TILT := 0.06 ## Inclinação do taco do adversário: quase nivelado, só o bastante para passar a borda.
 const MIN_STAND := 0.86 ## Distância mínima da branca até os pés (o taco precisa caber).
-## Borda da madeira a partir do pano (a mesa é montada em _build_table).
-const RAIL_OUT := 0.15
+## Medidas da mesa em volta do pano (a mesa é montada em _build_table).
+const CUSHION := 0.072 ## Largura da tabela (a borracha forrada), do pano até a madeira.
+const RAIL := 0.15 ## Largura da grade de madeira.
+const RAIL_OUT := CUSHION + RAIL ## Borda de fora da madeira, a partir do pano.
 ## Retângulo em volta da mesa por onde o adversário anda: fora da madeira, com folga para a barriga
 ## dele (cada personagem tem a sua: rival.frente()).
 var _walk := Vector2(Table.HALF_W + 0.5, Table.HALF_H + 0.5)
@@ -89,11 +93,14 @@ void fragment() {
 	float a = 0.0;
 	vec3 col = vec3(0.0);
 	// Ladeira: lado baixo mais escuro (até ~30%), suave como sombra.
+	// Sombra de contato: o pano escurece colado nas tabelas (a borracha tapa a luz que vem de lado).
+	float edge = min(half_size.x - abs(p.x), half_size.y - abs(p.y));
+	a = (1.0 - smoothstep(0.0, 0.075, edge)) * 0.3;
 	float ts = length(tilt);
 	if (ts > 0.001) {
 		vec2 d = tilt / ts;
 		float k = clamp(dot(p / half_size, d) * 0.5 + 0.5, 0.0, 1.0);
-		a = smoothstep(0.0, 1.0, k) * clamp(ts / 0.17, 0.5, 1.0) * 0.5;
+		a = max(a, smoothstep(0.0, 1.0, k) * clamp(ts / 0.17, 0.5, 1.0) * 0.5);
 	}
 	// Vento (traços brancos rápidos) e ladeira (traços escuros lentos descendo): faixas finas que
 	// passam no sentido do puxão, cada uma no seu ritmo, ondulando um pouco.
@@ -184,15 +191,22 @@ func _ready() -> void:
 
 # ---------- Construção ----------
 
+## A mesa: tudo com quina arredondada e material de verdade (malhas.gd e materiais.gd). A luz da
+## luminária desliza pela quina das grades e acha o veio da madeira: é isso que dá volume.
+## Medidas: feltro no y = 0; tabelas (borracha forrada de feltro) até y = 0.05; grade de madeira
+## com o topo na mesma altura das tabelas, deixando a boca das caçapas livre.
 func _build_table() -> void:
 	var w := Table.HALF_W * 2.0
 	var h := Table.HALF_H * 2.0
-	var wood := Color("9c5a2b")
-	_woods.append(Toon.box(self, Vector3(w + 0.3, 0.12, h + 0.3), Vector3(0, -0.07, 0), wood, 0.012))
-	Toon.box(self, Vector3(w + 0.1, 0.12, h + 0.1), Vector3(0, -0.19, 0), Color("6f3b18"), 0.01)
-	var felt := Toon.box(self, Vector3(w, 0.05, h), Vector3(0, -0.025, 0), Color("0e7d45"), 0.0)
-	felt.material_override.roughness = 1.0
-	_felt = felt
+	var hw := Table.HALF_W
+	var hh := Table.HALF_H
+	var colors: Array = Worlds.BUTECO_TABLE
+	var wood := Materiais.madeira(colors[2])
+	var dark_wood := Materiais.madeira(Color("5a3216"), 0.4)
+	var felt_mat := Materiais.feltro(colors[0])
+	var cushion_mat := Materiais.feltro(colors[1])
+	var leather := Materiais.couro(Color("2a1a12"))
+	_felt = Materiais.peca(self, Malhas.rounded_box(Vector3(w + 0.06, 0.05, h + 0.06), 0.01), felt_mat, Vector3(0, -0.025, 0))
 	var flow := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(w, h)
@@ -204,23 +218,55 @@ func _build_table() -> void:
 	flow.position.y = 0.0015
 	flow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flow)
+	# Grade de madeira: dois pedaços em cada lado comprido (a caçapa do meio fica no vão) e um em
+	# cada cabeceira. As pontas entram embaixo das bocas de couro dos cantos.
+	const IN := CUSHION
+	var rail_y := -0.015 # de -0.08 a +0.05
+	var long_len := hw - 0.085 + 0.03
+	for side in [-1.0, 1.0]:
+		var z: float = side * (hh + IN + RAIL * 0.5)
+		for half in [-1.0, 1.0]:
+			_woods.append(Materiais.peca(self, Malhas.rounded_box(Vector3(long_len, 0.13, RAIL), 0.035),
+				wood, Vector3(half * (0.085 + long_len * 0.5), rail_y, z)))
+		_woods.append(Materiais.peca(self, Malhas.rounded_box(Vector3(RAIL, 0.13, h), 0.035),
+			wood, Vector3(side * (hw + IN + RAIL * 0.5), rail_y, 0)))
+	# Saia embaixo da grade e os pés, em madeira mais escura.
+	Materiais.peca(self, Malhas.rounded_box(Vector3(w + 2 * (IN + RAIL) - 0.03, 0.16, h + 2 * (IN + RAIL) - 0.03), 0.04),
+		dark_wood, Vector3(0, -0.16, 0))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			Toon.box(self, Vector3(0.16, 0.62, 0.16), Vector3(sx * 1.15, -0.5, sz * 0.5), Color("5e3417"), 0.012)
-	var cushion := Color("0b6a3a")
+			Materiais.peca(self, Malhas.rounded_box(Vector3(0.17, 0.6, 0.17), 0.04), dark_wood, Vector3(sx * 1.12, -0.52, sz * 0.48))
+			Materiais.peca(self, Malhas.rounded_box(Vector3(0.21, 0.06, 0.21), 0.025), dark_wood, Vector3(sx * 1.12, -0.79, sz * 0.48))
+	# Tabelas: borracha forrada com o feltro, quina bem macia.
 	for side in [-1.0, 1.0]:
 		for half in [-1.0, 1.0]:
-			_cushions.append(Toon.box(self, Vector3(Table.HALF_W - 0.16, 0.06, 0.07), Vector3(half * Table.HALF_W * 0.5, 0.02, side * (Table.HALF_H + 0.036)), cushion, 0.004))
-		_cushions.append(Toon.box(self, Vector3(0.07, 0.06, h - 0.2), Vector3(side * (Table.HALF_W + 0.036), 0.02, 0), cushion, 0.004))
-	# Diamantes de marcação nas bordas
+			_cushions.append(Materiais.peca(self, Malhas.rounded_box(Vector3(hw - 0.16, 0.06, IN), 0.022),
+				cushion_mat, Vector3(half * hw * 0.5, 0.02, side * (hh + IN * 0.5))))
+		_cushions.append(Materiais.peca(self, Malhas.rounded_box(Vector3(IN, 0.06, h - 0.2), 0.022),
+			cushion_mat, Vector3(side * (hw + IN * 0.5), 0.02, 0)))
+	# Diamantes de madrepérola em cima da grade.
+	var pearl := Materiais.bola(Color("f3ead6"))
+	var dot := Malhas.rounded_box(Vector3(0.026, 0.006, 0.026), 0.003)
 	for k in [-3, -2, -1, 1, 2, 3]:
 		for side in [-1.0, 1.0]:
-			Toon.box(self, Vector3(0.02, 0.005, 0.02), Vector3(k * Table.HALF_W / 4.0, 0.0, side * (Table.HALF_H + 0.12)), Color("fff3c4"), 0.0)
+			Materiais.peca(self, dot, pearl, Vector3(k * hw / 4.0, 0.05, side * (hh + IN + RAIL * 0.5))).rotation.y = PI * 0.25
 	for k in [-1, 1]:
 		for side in [-1.0, 1.0]:
-			Toon.box(self, Vector3(0.02, 0.005, 0.02), Vector3(side * (Table.HALF_W + 0.12), 0.0, k * Table.HALF_H / 2.0), Color("fff3c4"), 0.0)
+			Materiais.peca(self, dot, pearl, Vector3(side * (hw + IN + RAIL * 0.5), 0.05, k * hh / 2.0)).rotation.y = PI * 0.25
+	# Sombra da mesa no chão (de qualquer mundo): sem ela a mesa parece flutuar. É a mesma sombra
+	# das peças do bar (cenas/pecas/sombra_de_contato.tscn): escala = a base (a madeira toda).
+	# Fica no piso do bar (-0,80), que é 1 cm acima do chão dos outros mundos (Worlds.FLOOR_Y).
+	var shade: GeometryInstance3D = preload("res://cenas/pecas/sombra_de_contato.tscn").instantiate()
+	shade.scale = Vector3(w + 2 * RAIL_OUT, 1, h + 2 * RAIL_OUT)
+	shade.position = Vector3(0, maxf(Worlds.FLOOR_Y, -0.8), 0)
+	shade.set_instance_shader_parameter("espalha", 0.45)
+	shade.set_instance_shader_parameter("forca", 0.7)
+	add_child(shade)
 	for p in Table.new().pockets():
-		Toon.cyl(self, 0.08, 0.06, 0.1, Vector3(p.x, -0.06, p.y), Color("2b1a10"), 0.006)
+		# Boca de couro atrás de cada caçapa (no canto e no meio do lado comprido), por fora do feltro.
+		var out := Vector2(signf(p.x) if absf(p.x) > 0.01 else 0.0, signf(p.y)) * 0.085
+		Materiais.peca(self, Malhas.rounded_box(Vector3(0.17, 0.135, 0.17), 0.06), leather, Vector3(p.x + out.x, -0.0175, p.y + out.y))
+		Materiais.peca(self, Malhas.rounded_box(Vector3(0.15, 0.1, 0.15), 0.06), leather, Vector3(p.x, -0.06, p.y))
 		var disc := MeshInstance3D.new()
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = 1.0
@@ -352,15 +398,17 @@ func build_balls(table: Table) -> void:
 		var num: int = b.num
 		var striped := num > 8
 		var color := ball_color(num)
-		var node := Toon.add(self, _sphere(Table.R), COLORS[0] if striped else color, Vector3.ZERO, 0.0022, 0.12)
+		var node := Materiais.peca(self, _sphere(Table.R), Materiais.bola(COLORS[0] if striped else color), Vector3.ZERO)
 		if striped:
 			var band := CylinderMesh.new()
-			band.top_radius = Table.R * 1.015
-			band.bottom_radius = Table.R * 1.015
+			band.top_radius = Table.R * 1.012
+			band.bottom_radius = Table.R * 1.012
 			band.height = Table.R
+			band.radial_segments = 32
+			band.rings = 1
 			var ring := MeshInstance3D.new()
 			ring.mesh = band
-			ring.material_override = Toon.material(color, 0.12)
+			ring.material_override = Materiais.bola(color)
 			node.add_child(ring)
 		if num > 0:
 			var label := Label3D.new()
@@ -622,6 +670,17 @@ func _process(delta: float) -> void:
 		var t := Time.get_ticks_msec() / 1000.0
 		basis = basis.rotated(Vector3.UP, sin(t * 0.9) * 0.05 * _drunk).rotated(_view.basis.z, sin(t * 0.6) * 0.07 * _drunk)
 	camera.transform = Transform3D(basis, _view.origin + jitter)
+	_update_dof()
+
+## Desfoque de fundo só nos menus (o bar vira pano de fundo e o letreiro salta) e na bebedeira.
+## Na partida, não: no renderizador de celular (Mobile) o desfoque de longe borrou a tela inteira
+## nos testes, mesa junto, e a mesa tem que estar sempre nítida. Barato: só propriedades.
+func _update_dof() -> void:
+	var attr: CameraAttributesPractical = camera.attributes
+	attr.dof_blur_far_enabled = orbit or _drunk > 0.05
+	attr.dof_blur_far_distance = lerpf(_view.origin.length() + 0.9, 0.9, _drunk) # a mesa fica na origem
+	attr.dof_blur_far_transition = lerpf(2.5, 1.5, _drunk)
+	attr.dof_blur_amount = (0.03 if orbit else 0.04) + 0.1 * _drunk
 
 func _camera_target(delta: float) -> Transform3D:
 	var eye: Vector3
@@ -683,11 +742,7 @@ func set_drunk(amount: float) -> void:
 	_drunk = amount
 	if _vignette:
 		_vignette.set_shader_parameter("amount", amount)
-	var attr: CameraAttributesPractical = camera.attributes
-	attr.dof_blur_far_enabled = amount > 0.05
-	attr.dof_blur_far_distance = lerpf(6.0, 0.9, amount)
-	attr.dof_blur_far_transition = 1.5
-	attr.dof_blur_amount = 0.04 + 0.1 * amount
+	_update_dof()
 
 func cycle_camera() -> String:
 	cam_mode = (cam_mode + 1) % CAM_NAMES.size()
