@@ -50,6 +50,13 @@ func resolve(targets: Array, first_hit: int, potted: Array) -> void:
 	if foul or not scored:
 		turn = 1 - turn
 
+## Bola encaçapada "na mão" (trapaça que passou batido): conta como do jogador.
+## Com a mesa aberta, ela define o grupo dele, como numa tacada boa.
+func cheat_pot(num: int, player: int) -> void:
+	if group[player] == 0 and group_of(num) != 0:
+		group[player] = group_of(num)
+		group[1 - player] = 3 - group[player]
+
 ## Para mandar pela rede.
 func to_array() -> Array:
 	return [turn, group[0], group[1], winner, ball_in_hand, foul]

@@ -18,14 +18,19 @@ Sinuca 3D para Android feita em Godot 4.4.
 Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e toque em TACADA.
 
 ## Modos
-- **Clássico:** Bola 8 casual contra bot (3 níveis). Falta dá bola na mão.
+- **Clássico:** Bola 8 casual contra o Boneco (3 níveis). Falta dá bola na mão.
 - **Roguelite:** 8 andares em 4 mundos. Limpe a mesa antes de acabarem as tacadas, escolha 1 de 3 perks,
   enfrente chefes nos andares 4 e 8. O giz ganho compra melhorias permanentes na Oficina.
   - **Buteco do Zé** (1-2): a mesa de casa, sem surpresa.
   - **Barraca de Praia** (3-4): o vento empurra as bolas que rolam e muda a cada tacada (olhe a biruta e as setas no pano).
   - **Arraial Junino** (5-6): mesa torta, a bola desce a ladeira para um canto.
   - **A Lua** (7-8): gravidade baixa, a bola desliza longe e a tabela devolve mais.
-  - Perks de mundo: Óculos de Sol, Água de Coco, Nível de Pedreiro, Quentão, Bota de Astronauta e Caçapa Coringa.
+  - Perks de mundo: Protetor Solar, Água de Coco, Nível de Pedreiro, Quentão, Bota de Astronauta e Caçapa Coringa.
+- **Trapaça** (clássico e duelos do roguelite): o adversário fica em pé ao lado da mesa e, na sua vez,
+  se distrai (celular, cerveja, TV). Toque em **Trapacear** e arraste uma bola (menos a branca e a 8):
+  - numa caçapa, sem ele ver, ela conta como sua; em outro lugar, ela fica onde você soltou;
+  - o olho no canto mostra para onde ele olha: **verde** = distraído, **amarelo** = virando (solte!), **vermelho** = olhando;
+  - pego no flagra: a bola volta, você paga **2% do seu dinheiro** (só valendo) e fica **uma rodada sem jogar**.
 
 ## Arquitetura
 | Arquivo | Responsabilidade |
@@ -33,10 +38,15 @@ Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e t
 | `physics.gd` | Simulação no plano, sem depender de tela: efeito na branca, colisão contínua, previsão da mira e snapshot para a rede |
 | `rules.gd` | Regras da Bola 8 |
 | `bot.gd` | IA por "bola fantasma" |
-| `run.gd` | Corrida, perks, chefes, duelos contra bots (andares pares) e progresso salvo |
+| `run.gd` | Regra da corrida: lê a campanha (`dados/`), monta cada andar, aplica perks e física do mundo, salva o progresso |
+| `dados/*.tres` + `scripts/dados/` | Campanha, andares, mundos e perks como Resources (`Campanha`, `AndarDados`, `MundoDados`, `PerkDados`) |
+| `trapaca.gd` | Regra da trapaça: pegar/arrastar bola, caçapa na mão, flagra, multa e castigo |
+| `cenas/personagens/` + `personagens/personagem.gd` | Adversários em pé ao lado da mesa (base + variantes herdadas) e o "fiscal" da trapaça |
 | `view.gd` | Mesa, bolas, taco, mira, câmeras (1ª pessoa / aberta / de cima) e reação aos eventos |
 | `toon.gd` | Fábrica de malhas cartoon: luz toon + contorno preto |
-| `worlds.gd` | Cenários dos mundos do roguelite (praia, arraial, lua): adereços, céu, luz, biruta e animações |
+| `worlds.gd` | Gerente de cenários: liga a cena do mundo, passa o céu e a luz para o bar, acha o lugar do adversário |
+| `cenas/mundos/` + `mundos/mundo.gd` | Cenários do roguelite (praia, arraial, lua) montados com peças |
+| `cenas/pecas/` + `mundos/*.gd` | Peças de cenário reaproveitáveis e comportamentos pequenos (gira, onda, chama, balança, biruta, varal, fogos, céu estrelado) |
 | `bar.gd` | O buteco: ambiente, móveis, placas, luzes e clima (clássico / roguelite / chefe) |
 | `sfx.gd` | Trechos das gravações de `fx/` (tacada, choque, caçapa, triângulo, giz) + sons sintetizados |
 | `fx.gd` | Efeitos especiais do roguelite: brilhos, ondas de choque, textos de impacto, confete |
@@ -51,3 +61,51 @@ Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e t
 | `pad.gd` | Controle (DualShock e outros): ações no InputMap e detecção de qual aparelho está em uso |
 
 Em **1ª pessoa**, arraste para os lados para girar a mira; o botão "Câm" alterna as câmeras.
+
+## Guia do level designer
+Tudo que é cenário, andar, mundo, perk e personagem se edita no editor do Godot, sem programar.
+
+**Mexer num cenário** — abra `cenas/mundos/praia.tscn` (ou `arraial`, `lua`).
+- O chão fica em `y = 0` e aparece uma **mesa fantasma** só no editor, para você ter noção do espaço.
+- Arraste peças de `cenas/pecas/` para dentro de `Pecas`. Duplique com Ctrl+D e mova, gire e escale à vontade.
+- Peças com `adereco.gd` (guarda-sol, barraca, quiosque, bandeira, trono...) mudam **cor** e **texto** pelo inspetor.
+- `Andar1` / `Andar2`: o que só aparece no 1º ou no 2º andar do mundo (ex.: as tochas da praia à noite).
+  Marque `previa_segundo_andar` na raiz para ver como fica.
+- `Ceu` (WorldEnvironment) é o céu do 1º andar. O do 2º andar fica em `ceu_segundo_andar`, na raiz.
+  As cores da mesa e da luminária também ficam na raiz.
+- `LugarDoAdversario` (marcador): onde o adversário fica em pé. Ele sempre vira de frente para a mesa.
+  O bar tem o mesmo marcador em `cenas/bar.tscn`.
+- Varal de bandeirinhas: mude `ponta_a` e `ponta_b` no inspetor e o varal se refaz na hora.
+
+**Peça nova** — crie uma cena 3D em `cenas/pecas/` com o pé em `y = 0`.
+- Para mudar a cor pelo inspetor: coloque o script `scripts/mundos/adereco.gd` na raiz.
+  Ponha as malhas que vão ser pintadas no grupo `cor`, com material marcado como "Local To Scene".
+- Para ter texto: um `Label3D` chamado `Placa`.
+- Para dar vida: cole um dos scripts de `scripts/mundos/` (`gira.gd`, `onda.gd`, `chama.gd`, `balanca.gd`) no nó que deve se mexer.
+
+**Andares e ordem da corrida** — abra `dados/campanha.tres`.
+- Na lista `andares`, reordene, duplique ou apague. Cada andar (`dados/andares/*.tres`) define:
+  - mundo e tipo (desafio ou duelo);
+  - quantidade de bolas e tacadas extras;
+  - adversário, nível do bot e personagem;
+  - se é chefe (caçapas menores, pano mais pesado);
+  - `segundo_andar`, que liga a regra forte e o `Andar2` do cenário.
+- O mapa da corrida se desenha sozinho a partir dessa lista.
+
+**Mundo novo**
+1. Duplique uma cena de `cenas/mundos/`.
+2. Crie um recurso **Novo Recurso > MundoDados** em `dados/mundos/`: nome, cor, ícone, a cena e a física
+   (vento, ladeira, atrito, quique).
+3. Aponte andares para ele.
+
+Vento e ladeira acima de ~0.25 podem fazer a bola não parar.
+
+**Perks** — `dados/perks/*.tres`: nome, texto, máximo, ícone e o mundo (opcional: só aparece até o mundo passar).
+O efeito é programado pelo `id`, então um id novo precisa de código (`run.gd` / `physics.gd`).
+
+**Personagens** — `cenas/personagens/personagem.tscn` é a base. Para um personagem novo,
+use **Nova Cena Herdada** a partir dela e ajuste no inspetor:
+- visual: pele, roupa, chapéu, bigode, óculos, barriga;
+- atenção: quanto tempo olha, quanto se distrai e o `aviso` (tempo virando a cabeça; menor = mais esperto).
+
+Depois escolha o personagem no campo `personagem` do andar. O adversário do clássico é o `boneco.tscn`.

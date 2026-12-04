@@ -14,6 +14,7 @@ enum Tipo { DESAFIO, DUELO }
 
 @export_group("Duelo")
 @export var adversario := "" ## Nome do bot.
+@export var personagem: PackedScene ## Quem fica em pé ao lado da mesa (cenas/personagens/*.tscn).
 @export_enum("Fácil", "Médio", "Difícil") var nivel_do_bot := 0
 
 @export_group("Chefe")

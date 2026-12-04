@@ -48,6 +48,7 @@ var _orbit_angle := 0.0
 var _drunk := 0.0 ## 0 sóbrio .. 1 "modo impossível": balança a câmera, borra e fecha os olhos.
 var _vignette: ShaderMaterial
 var worlds: Worlds ## Cenários do roguelite (praia, arraial, lua).
+var rival: Node3D ## Adversário em pé ao lado da mesa (cenas/personagens/*.tscn), ou null.
 var _felt: MeshInstance3D
 var _cushions: Array[MeshInstance3D] = []
 var _woods: Array[MeshInstance3D] = []
@@ -330,6 +331,26 @@ func set_world(scene: PackedScene, second := false) -> void:
 		w.material_override.albedo_color = colors[2]
 	if scene == null:
 		show_flow(Vector2.ZERO)
+	_place_rival()
+
+## Põe um adversário em pé ao lado da mesa (null tira). Devolve o personagem (personagem.gd).
+func set_rival(scene: PackedScene) -> Node3D:
+	if rival:
+		rival.queue_free()
+		rival = null
+	if scene == null or worlds == null:
+		return null
+	rival = scene.instantiate()
+	add_child(rival)
+	_place_rival()
+	return rival
+
+## No marcador do cenário, sempre de frente para a mesa.
+func _place_rival() -> void:
+	if rival == null:
+		return
+	rival.global_position = worlds.rival_spot()
+	rival.look_at(Vector3(0, rival.global_position.y, 0), Vector3.UP, true) # true: a frente do personagem é o +Z
 
 ## Setas no pano mostrando para onde vento + ladeira puxam as bolas (zero = some).
 ## O tamanho e a opacidade crescem com a força; elas deslizam no sentido do puxão.

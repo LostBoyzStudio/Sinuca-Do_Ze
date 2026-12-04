@@ -181,3 +181,7 @@ cor_do_texto = Color(1, 0.8392157, 0.039215688, 1)
 
 [node name="Holofote" type="Node3D" parent="Pecas" unique_id=639625341 instance=ExtResource("11_dsyfv")]
 transform = Transform3D(-0.5766833, 0, 0.8169678, 0, 1, 0, -0.8169678, 0, -0.5766833, -3.4, 0, 2.4)
+
+[node name="LugarDoAdversario" type="Marker3D" parent="." unique_id=1390037053]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, -1.3)

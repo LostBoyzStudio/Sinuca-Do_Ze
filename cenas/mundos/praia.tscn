@@ -277,3 +277,7 @@ script = ExtResource("13_ti3jl")
 [node name="Biruta2" type="Node3D" parent="Pecas" unique_id=1270772362 instance=ExtResource("12_ieh6i")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, 1.7)
 script = ExtResource("13_ti3jl")
+
+[node name="LugarDoAdversario" type="Marker3D" parent="." unique_id=1192423720]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, -1.3)

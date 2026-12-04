@@ -3,10 +3,13 @@
 [ext_resource type="Resource" path="res://dados/mundos/buteco.tres" id="1_1g88f"]
 [ext_resource type="Script" path="res://scripts/dados/andar_dados.gd" id="2_m0kkd"]
 
+[ext_resource type="PackedScene" path="res://cenas/personagens/tiao.tscn" id="9_rival"]
+
 [resource]
 script = ExtResource("2_m0kkd")
 mundo = ExtResource("1_1g88f")
 tipo = 1
 bolas = 2
 segundo_andar = true
+personagem = ExtResource("9_rival")
 adversario = "Tião Malandro"

@@ -8444,3 +8444,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2.82, 1.5)
 layers = 2
 material_override = SubResource("StandardMaterial3D_ed4qm")
 mesh = SubResource("BoxMesh_adn6a")
+
+[node name="LugarDoAdversario" type="Marker3D" parent="." unique_id=1165278539]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.8, -1.3)

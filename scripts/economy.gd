@@ -56,6 +56,15 @@ func pay_in(bet: int) -> void:
 	money -= FEE + bet
 	save()
 
+## Multa (trapaça flagrada numa partida valendo): uma fração do que você tem, no mínimo R$ 1.
+func fine(fraction: float) -> int:
+	if money <= 0:
+		return 0 # sem dinheiro não tem o que tirar
+	var amount := mini(money, maxi(1, ceili(money * fraction)))
+	money -= amount
+	save()
+	return amount
+
 func win(bet: int, level: int) -> int:
 	var amount := prize(bet, level)
 	money += amount

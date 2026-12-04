@@ -12,7 +12,7 @@ const Widgets := preload("res://scripts/widgets.gd")
 const Kit := preload("res://scripts/ui_kit.gd")
 const INK := Kit.INK
 ## Opções de janela que significam "voltar": o O do controle e o voltar do Android apertam elas.
-const BACK_WORDS := ["Voltar", "Cancelar", "Agora não", "Continuar", "Sair da sala", "Fico", "Menu principal"]
+const BACK_WORDS := ["Voltar", "Cancelar", "Agora não", "Continuar", "Sair da sala", "Fico", "Menu principal", "Foi mal"]
 
 signal shot(power: float)
 signal power_changed(power: float)
@@ -20,6 +20,7 @@ signal spin_changed(spin: Vector2)
 signal fine(angle: float)
 signal pause_pressed
 signal camera_pressed
+signal cheat_pressed
 
 var info: Label
 var hint: Label ## Dica de botões (do controle ou do toque) no rodapé.
@@ -28,6 +29,8 @@ var power_bar: Widgets.PowerBar
 var spin_pad: Widgets.SpinPad
 var wheel: Widgets.FineWheel
 var cam_button: Button
+var cheat_button: Button ## Trapacear / Pronto (só contra adversário com personagem).
+var eye: Widgets.Eye ## Para onde o adversário está olhando.
 var _pause_button: Button
 var _shade: ColorRect ## Escurece o jogo atrás da janela (e segura os toques).
 var _center: CenterContainer
@@ -80,6 +83,10 @@ func _ready() -> void:
 	spin_pad = Widgets.SpinPad.new()
 	_place(spin_pad, Vector4(1, 1, 1, 1), Vector4(-140, -140, -20, -20))
 	spin_pad.changed.connect(spin_changed.emit)
+	cheat_button = Kit.button(self, "Trapacear", cheat_pressed.emit, Kit.RED, 24, "trapacear")
+	_place(cheat_button, Vector4(0, 1, 0, 1), Vector4(16, -84, 216, -16))
+	eye = Widgets.Eye.new()
+	_place(eye, Vector4(1, 0, 1, 0), Vector4(-150, 96, -20, 226))
 
 	_build_page_layer()
 	_build_popup_layer()
@@ -105,6 +112,12 @@ func show_match(on: bool) -> void:
 	cam_button.visible = on
 	if not on:
 		show_aim_controls(false)
+		show_cheat(false, false)
+
+## Botão de trapacear e o olho do adversário (o main liga a cada quadro, conforme a vez).
+func show_cheat(button: bool, watch: bool) -> void:
+	cheat_button.visible = button
+	eye.visible = watch
 
 ## Força, efeito e ajuste fino só quando é a sua vez de mirar.
 func show_aim_controls(on: bool) -> void:

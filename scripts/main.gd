@@ -15,15 +15,19 @@ const Pad := preload("res://scripts/pad.gd")
 const Skins := preload("res://scripts/skins.gd")
 const Kit := preload("res://scripts/ui_kit.gd")
 const Menus := preload("res://scripts/menus.gd")
+const Cheat := preload("res://scripts/trapaca.gd")
+## O adversário do clássico: um boneco de madeira (é ele quem vigia a trapaça).
+const DUMMY := preload("res://cenas/personagens/boneco.tscn")
 const BOT_NAMES := ["fácil", "médio", "difícil"]
 const CLASSIC_RACK := [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15]
 
-enum State { MENU, AIM, PLACE, ROLLING, BOT, WAIT, FIRING } ## FIRING: engatilhando (a bola ainda não saiu).
+enum State { MENU, AIM, PLACE, ROLLING, BOT, WAIT, FIRING, CHEAT } ## FIRING: engatilhando. CHEAT: mexendo numa bola com a mão.
 ## CLASSIC = contra bot; RUN = roguelite (desafios e duelos); NET = contra amigo pela rede.
 enum Mode { CLASSIC, RUN, NET }
 
 var table := Table.new()
 var rules: Rules ## Só existe quando há adversário (clássico, duelo do roguelite, rede).
+var cheat := Cheat.new() ## Trapaça da partida atual (bola na mão, castigo).
 var run := Run.new()
 var wallet := Economy.new()
 var bet := 0 ## Dinheiro em jogo na partida atual (0 = modo livre).
@@ -113,6 +117,7 @@ func _ready() -> void:
 	hud.fine.connect(_nudge)
 	hud.pause_pressed.connect(show_pause)
 	hud.camera_pressed.connect(func(): hud.cam_button.text = view.cycle_camera())
+	hud.cheat_pressed.connect(_on_cheat_pressed)
 	_apply_volumes()
 	table.rack(range(1, 16))
 	view.build_balls(table)
@@ -144,6 +149,7 @@ func _pocket() -> Dictionary:
 
 ## Tela inicial: modos de jogo em cartões e o dock (bar, tacos, oficina, radiola, opções, sair).
 func show_title() -> void:
+	view.set_rival(null)
 	_leave_online()
 	view.preview_skin("")
 	view.seated = false
@@ -454,6 +460,7 @@ func start_classic(bot_level: int, stake := 0) -> void:
 	table = Table.new()
 	table.rack(CLASSIC_RACK)
 	view.set_mood(0)
+	view.set_rival(DUMMY)
 	_begin_table()
 	_next_turn()
 
@@ -472,6 +479,7 @@ func _start_floor() -> void:
 	view.set_mood(2 if run.boss() != "" else 1)
 	var world := run.world()
 	view.set_world(world.cena, run.floor_data().segundo_andar)
+	view.set_rival(run.floor_data().personagem if run.is_duel() else null)
 	_begin_table()
 	var lines: Array = []
 	if run.new_world(): # chegou num mundo novo: apresenta a regra dele
@@ -498,6 +506,7 @@ func _begin_table() -> void:
 	hud.close()
 	view.build_balls(table)
 	view.sfx.play("rack", 0.8)
+	cheat = Cheat.new()
 
 func _next_turn() -> void:
 	hud.close()
@@ -508,6 +517,15 @@ func _next_turn() -> void:
 	power = 0.0
 	if mode == Mode.NET and multiplayer.is_server():
 		_net_turn.rpc(table.state(), rules.to_array())
+	if rules and rules.turn == cheat.grounded: # de castigo pela trapaça: a vez passa direto
+		cheat.grounded = -1
+		rules.turn = 1 - rules.turn
+		rules.ball_in_hand = false
+		view.announce("DE CASTIGO!", Color("ef233c"))
+	if rules and rules.turn == me:
+		cheat.new_turn()
+	if view.rival: # na sua vez ele vigia (e se distrai); na dele, só olha a mesa
+		view.rival.vigiar(rules != null and rules.turn == me)
 	if mode == Mode.RUN: # praia: o vento muda a cada vez; setas no pano mostram vento + ladeira
 		run.shuffle_wind(table)
 		view.show_flow(table.wind + table.tilt)
@@ -549,7 +567,7 @@ func _opponent() -> String:
 			return "Amigo"
 		Mode.RUN:
 			return run.duelist()
-	return "Bot"
+	return "O Boneco"
 
 func _update_info() -> void:
 	var lines: Array = []
@@ -618,6 +636,7 @@ func _process(delta: float) -> void:
 	wallet.drunk = maxf(0.0, wallet.drunk - delta / 120.0) # o tempo cura devagar (salva na próxima tacada)
 	view.set_drunk(wallet.impairment())
 	hud.hint.text = _hint_text()
+	_cheat_tick()
 	if paused or hud.is_open() or (state != State.AIM and state != State.PLACE):
 		return
 	if wallet.impairment() > 0.0:
@@ -635,6 +654,8 @@ func _hint_text() -> String:
 		if lobby.uses_mouse_look():
 			return "Mexa o mouse para olhar  •  clique (ou E) no que está na mira  •  Esc solta o mouse"
 		return "Arraste para olhar  •  toque no que está na mira"
+	if state == State.CHEAT and not hud.is_open():
+		return "Arraste uma bola até a caçapa sem ele ver!  •  Amarelo = ele está virando: solte!"
 	if not pad.using:
 		return ""
 	if hud.spin_pad.big:
@@ -789,7 +810,7 @@ func _match_over() -> void:
 				view.celebrate()
 			var again: Callable = show_bet if bet > 0 else start_classic.bind(level)
 			bet = 0
-			_menu(("VOCÊ VENCEU!" if won else "O BOT VENCEU") + money, [
+			_menu(("VOCÊ VENCEU!" if won else "O BONECO VENCEU") + money, [
 				["Revanche", again], ["Menu principal", show_title]], Kit.FELT if won else Kit.RED)
 		Mode.NET:
 			var host := multiplayer.is_server()
@@ -854,6 +875,92 @@ func _choose_perk(id: String) -> void:
 	run.take(id)
 	run.floor_num += 1
 	_start_floor()
+
+# ---------- Trapaça ----------
+# Na sua vez, contra quem tem personagem (o boneco do clássico e os duelistas do Rei da Mesa),
+# dá para mexer numa bola com a mão. A regra mora no trapaca.gd; aqui é a tela e o flagra.
+
+## Pode trapacear agora? (online não: o outro jogador não tem como "olhar")
+func _can_cheat() -> bool:
+	return mode != Mode.NET and rules != null and rules.turn == me and view.rival != null \
+		and state == State.AIM and not cheat.used and not paused and not hud.is_open()
+
+## A cada quadro: o olho do adversário na tela e o flagra (segurando bola com ele olhando).
+func _cheat_tick() -> void:
+	var cheating := state == State.CHEAT
+	var watch := view.rival != null and rules != null and rules.turn == me and (state == State.AIM or cheating) and not hud.is_open()
+	hud.show_cheat(_can_cheat() or (cheating and not hud.is_open()), watch)
+	if watch:
+		hud.eye.state = view.rival.estado
+		hud.eye.who = _opponent()
+	if cheating and cheat.holding() and view.rival.vendo() and not hud.is_open():
+		_caught()
+
+func _on_cheat_pressed() -> void:
+	if state == State.CHEAT:
+		_end_cheat()
+	elif _can_cheat():
+		state = State.CHEAT
+		view.hide_aim()
+		view.placing = true # vista de cima para enxergar a mesa toda
+		hud.show_aim_controls(false)
+		hud.cheat_button.text = "Pronto"
+
+func _end_cheat() -> void:
+	cheat.release()
+	hud.cheat_button.text = "Trapacear"
+	if state != State.CHEAT:
+		return
+	state = State.AIM
+	view.placing = false
+	hud.show_aim_controls(true)
+	_update_info()
+	_refresh_aim()
+
+func _cheat_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			if cheat.grab(table, view.screen_to_table(event.position)):
+				view.sfx.play("clink", 0.4)
+		elif cheat.holding():
+			_end_cheat() # soltou: a bola fica onde está
+		return
+	if event is InputEventMouseMotion and cheat.holding():
+		var pocket := cheat.drag(table, view.screen_to_table(event.position))
+		view.sync(table, 0.0)
+		if pocket != Vector2.INF:
+			_cheat_pot(pocket)
+
+## Caiu na caçapa sem ninguém ver: conta como sua.
+func _cheat_pot(pocket: Vector2) -> void:
+	var b: Dictionary = table.ball(cheat.ball)
+	table._pot(b, pocket)
+	for e in table.events:
+		view.react(e)
+	table.events.clear()
+	table.potted.clear() # não conta para a próxima tacada: já foi resolvida aqui
+	rules.cheat_pot(b.num, me)
+	view.announce("NA MÃO GRANDE!", Color("70e000"))
+	_end_cheat()
+
+## Pegou no flagra: a bola volta, multa (se valendo), perde a vez e fica uma rodada sem jogar.
+func _caught() -> void:
+	cheat.undo(table, me)
+	view.sync(table, 0.0)
+	view.placing = false
+	hud.cheat_button.text = "Trapacear"
+	view.rival.flagra()
+	view.sfx.play("lose", 0.9)
+	view.shake(0.4)
+	var money := ""
+	if mode == Mode.CLASSIC and bet > 0:
+		var lost := wallet.fine(Cheat.FINE)
+		if lost > 0:
+			money = "\n-R$ %d (2%% do seu dinheiro)" % lost
+	rules.turn = 1 - me
+	rules.ball_in_hand = false
+	_menu("PEGO NO FLAGRA!\n%s viu você mexendo na bola.%s\nVocê perde a vez e fica uma rodada sem jogar." % [_opponent(), money],
+		[["Foi mal", _next_turn]], Kit.RED)
 
 # ---------- Multijogador ----------
 # O anfitrião é a autoridade: só ele roda a física e as regras. O convidado manda a tacada,
@@ -1027,6 +1134,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			and (state != State.MENU or hud.is_open()):
 		_go_back()
 		get_viewport().set_input_as_handled()
+		return
+	if state == State.CHEAT and not paused and not hud.is_open():
+		_cheat_input(event)
 		return
 	if paused or hud.is_open() or (state != State.AIM and state != State.PLACE):
 		return

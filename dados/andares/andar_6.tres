@@ -3,11 +3,14 @@
 [ext_resource type="Resource" path="res://dados/mundos/arraial.tres" id="1_02hus"]
 [ext_resource type="Script" path="res://scripts/dados/andar_dados.gd" id="2_ekbmh"]
 
+[ext_resource type="PackedScene" path="res://cenas/personagens/dona_sinuca.tscn" id="9_rival"]
+
 [resource]
 script = ExtResource("2_ekbmh")
 mundo = ExtResource("1_02hus")
 tipo = 1
 bolas = 4
 segundo_andar = true
+personagem = ExtResource("9_rival")
 adversario = "Dona Sinuca"
 nivel_do_bot = 2

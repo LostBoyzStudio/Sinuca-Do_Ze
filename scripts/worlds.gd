@@ -46,6 +46,12 @@ func show_world(scene: PackedScene, second := false) -> void:
 func table_colors() -> Array:
 	return current.cores_da_mesa() if current else BUTECO_TABLE
 
+## Onde o adversário fica em pé: o marcador %LugarDoAdversario do cenário ligado (ou do bar).
+func rival_spot() -> Vector3:
+	var scene: Node = current if current else bar
+	var marker := scene.get_node_or_null("%LugarDoAdversario") as Node3D
+	return marker.global_position if marker else Vector3(0.9, FLOOR_Y, -1.3)
+
 ## Vento atual: as birutas (grupo "birutas") apontam para onde ele sopra.
 func set_wind(wind: Vector2) -> void:
 	get_tree().call_group("birutas", "apontar", wind)
