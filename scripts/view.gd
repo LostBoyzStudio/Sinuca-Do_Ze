@@ -661,8 +661,11 @@ func _camera_target(delta: float) -> Transform3D:
 			eye = Vector3(0, 2.6, 0.01)
 			look = Vector3(0, 0, 0.05)
 		else:
-			eye = Vector3(0, 2.0, 1.55)
-			look = Vector3(0, 0, 0.1)
+			# Mais baixa e mais afastada: a mesa inteira cabe e o boteco aparece atrás (balcão,
+			# banquetas, radiola). Quase de cima a partida virava um tabuleiro sem lugar nenhum.
+			eye = Vector3(0, 1.55, 1.95)
+			look = Vector3(0, -0.1, -0.1)
+			_fov = 50.0
 	else:
 		var dir := Vector3(_aim_dir.x, 0, _aim_dir.y)
 		var from := Vector3(_aim_from.x, Table.R, _aim_from.y)

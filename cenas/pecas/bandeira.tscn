@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/mundos/adereco.gd" id="1_36tqo"]
 [ext_resource type="Script" path="res://scripts/mundos/balanca.gd" id="2_4x3xm"]
-[ext_resource type="FontFile" path="res://fonts/LilitaOne-Regular.ttf" id="3_2dpgk"]
+[ext_resource type="FontFile" path="res://fonts/AlfaSlabOne-Regular.woff2" id="3_2dpgk"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ly6wo"]
 cull_mode = 1

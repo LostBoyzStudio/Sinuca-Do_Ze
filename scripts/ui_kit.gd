@@ -1,46 +1,67 @@
 extends RefCounted
 ## Kit visual do jogo: cores, fontes e peças prontas (botão, cartão, ficha, ícones desenhados).
 ## Toda tela e janela monta a interface com estas peças, então o jogo inteiro fala a mesma "língua":
-## cartum de boteco — contorno preto grosso, sombra dura, amarelo-cerveja, vermelho de placa, verde de pano.
+## placa de boteco pintada à mão (o trabalho do abridor de letras): tinta de esmalte chapada,
+## filete fino por dentro com pingo nos cantos, letra cheia com sombra projetada.
 
-const INK := Color("1d1020")
-const CREAM := Color("fff1d0")
-const PAPER := Color("fffbea")
-const LIGHT := Color("fff3c4") ## Texto claro (sobre fundo escuro).
-const YELLOW := Color("ffb703")
-const ORANGE := Color("fb8500")
-const RED := Color("ef233c")
-const RED_DARK := Color("9b2226")
-const FELT := Color("13a34a")
-const FELT_DARK := Color("0b6e31")
+const INK := Color("21140f") ## Tinta preta de letreiro (um marrom quase preto, nunca o preto puro).
+const CREAM := Color("f2e6c9") ## Parede caiada.
+const PAPER := Color("fbf3df")
+const LIGHT := Color("fff1d2") ## Texto claro (sobre fundo escuro).
+const YELLOW := Color("f2b51d") ## Amarelo-ouro de placa.
+const ORANGE := Color("e2711d")
+const RED := Color("c62a22") ## Vermelhão.
+const RED_DARK := Color("7f1d17")
+const FELT := Color("2f7d43") ## Verde-bandeira apagado.
+const FELT_DARK := Color("1d5530")
 const WOOD := Color("7f4f24")
 const WOOD_DARK := Color("4a2c14")
-const BLUE := Color("1b5fe6")
-const PURPLE := Color("8e2de2")
-const SKY := Color("4cc9f0")
-const GRAY := Color("adb5bd")
-const SHADE := Color(0.114, 0.063, 0.125, 0.82) ## INK translúcido: fichas e barras sobre o 3D.
+const BLUE := Color("1f5a96") ## Azul-anil.
+const PURPLE := Color("6d3a8c")
+const SKY := Color("4f9fc4")
+const GRAY := Color("a8a294")
+const SHADE := Color(0.129, 0.078, 0.059, 0.84) ## INK translúcido: fichas e barras sobre o 3D.
 ## Cores das bolas (iguais às da mesa em view.gd): índice = número da bola (lisas 1-8; listradas repetem).
 const BALL := [Color("fffbea"), Color("ffc300"), Color("1b5fe6"), Color("ef233c"), Color("8e2de2"),
 	Color("ff7b00"), Color("13a34a"), Color("9b2226"), Color("161616")]
 
 static var _display: Font
+static var _script: Font
 
-## Fonte de letreiro (Lilita One, licença OFL em fonts/). Se faltar, usa a fonte padrão do Godot.
+## Letra de cartaz (Alfa Slab One, licença OFL em fonts/): botões, números e o texto do jogo.
 static func display() -> Font:
 	if _display == null:
-		var path := "res://fonts/LilitaOne-Regular.ttf"
-		if ResourceLoader.exists(path):
-			var f: FontFile = load(path)
-			f.fallbacks = [ThemeDB.fallback_font] # símbolos que a Lilita não tem (•, ✓) vêm da padrão
-			_display = f
-		else:
-			_display = ThemeDB.fallback_font
+		_display = _font("res://fonts/AlfaSlabOne-Regular.woff2")
 	return _display
+
+## Letra cursiva de placa (Shrikhand, licença OFL em fonts/): títulos e o nome do jogo.
+static func script_font() -> Font:
+	if _script == null:
+		_script = _font("res://fonts/Shrikhand-Regular.woff2")
+	return _script
+
+## Se o arquivo faltar, usa a fonte padrão do Godot; símbolos que a fonte não tem (✓) vêm dela também.
+static func _font(path: String) -> Font:
+	if not ResourceLoader.exists(path):
+		return ThemeDB.fallback_font
+	var f: FontFile = load(path)
+	f.fallbacks = [ThemeDB.fallback_font]
+	return f
+
+## Cor escura (pede letra clara por cima)?
+static func is_dark(color: Color) -> bool:
+	return color.get_luminance() < 0.45
+
+## Cor do filete de uma placa: vermelho sobre fundo claro, creme sobre fundo escuro.
+static func trim_for(color: Color) -> Color:
+	if is_dark(color):
+		return Color(CREAM, 0.85)
+	return RED if color.get_luminance() > 0.6 else Color(INK, 0.55)
 
 # ---------- Estilos ----------
 
-## A "bolha" de cartum: cor chapada, contorno preto e sombra dura embaixo.
+## Caixa simples de cartum (cor chapada, contorno e sombra dura). Peças que precisam mexer
+## em cantos e bordas um a um (faixas, abas) usam esta; o resto usa placa().
 static func box(color: Color, radius := 16, border := 4, shadow := 5) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
@@ -58,23 +79,43 @@ static func box(color: Color, radius := 16, border := 4, shadow := 5) -> StyleBo
 	s.content_margin_bottom = 8
 	return s
 
+## Placa pintada (ver a classe Placa lá embaixo). trim = cor do filete (transparente: sem filete).
+static func placa(color: Color, radius := 14, trim := Color.TRANSPARENT, shadow := 5.0, rim := 4) -> Placa:
+	var s := Placa.new()
+	s.fill = color
+	s.radius = radius
+	s.stripe = trim
+	s.shadow = shadow
+	s.rim_width = rim
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	return s
+
 ## Pinta um botão inteiro (normal, passando o mouse, apertado, desligado) a partir de uma cor.
-## Apertado: a sombra encolhe e o texto desce, parece que o botão afundou.
-static func paint(b: Control, color: Color, radius := 16) -> void:
-	b.add_theme_stylebox_override("normal", box(color, radius))
-	b.add_theme_stylebox_override("hover", box(color.lightened(0.18), radius, 4, 6))
-	var pressed := box(color.darkened(0.12), radius, 4, 1)
+## Apertado: a sombra encolhe e o texto desce, parece que a placa afundou na parede.
+static func paint(b: Control, color: Color, radius := 14) -> void:
+	var trim := trim_for(color)
+	b.add_theme_stylebox_override("normal", placa(color, radius, trim))
+	b.add_theme_stylebox_override("hover", placa(color.lightened(0.12), radius, trim, 7.0))
+	var pressed := placa(color.darkened(0.1), radius, trim, 1.0)
 	pressed.content_margin_top += 3
 	pressed.content_margin_bottom -= 3
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("hover_pressed", pressed)
-	b.add_theme_stylebox_override("disabled", box(color.lerp(Color("6c757d"), 0.65), radius, 4, 1))
-	var dark := color.get_luminance() < 0.45
+	b.add_theme_stylebox_override("disabled", placa(color.lerp(Color("7d7466"), 0.65), radius, Color.TRANSPARENT, 1.0))
+	var dark := is_dark(color)
 	var ink := LIGHT if dark else INK
+	if b is SignButton:
+		b.ink = ink
+		# letra clara: sombra preta; letra escura: sombra na cor do fundo, mais escura (como o pintor faz)
+		b.shade = INK if dark else Color(color.darkened(0.55), 0.6)
+		b.queue_redraw()
+		return
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, ink)
-	b.add_theme_color_override("font_disabled_color", Color(LIGHT if dark else INK, 0.55))
-	# Texto claro ganha contorno preto, igual letreiro.
+	b.add_theme_color_override("font_disabled_color", Color(ink, 0.55))
 	b.add_theme_color_override("font_outline_color", INK)
 	b.add_theme_constant_override("outline_size", 8 if dark else 0)
 
@@ -83,7 +124,7 @@ static func paint(b: Control, color: Color, radius := 16) -> void:
 ## Botão de cartum. id vira o nome do nó: com ele a tela sabe devolver o foco do controle
 ## ao mesmo botão depois de se redesenhar (ex.: apertar "+5" várias vezes seguidas).
 static func button(parent: Node, text: String, action: Callable, color := YELLOW, font_size := 26, id := "") -> Button:
-	var b := Button.new()
+	var b := SignButton.new()
 	b.text = text
 	b.name = _node_name(id if id != "" else text)
 	b.custom_minimum_size = Vector2(64, 58)
@@ -113,17 +154,29 @@ static func text(parent: Node, value: String, size := 24, color := INK, letreiro
 	if outline > 0:
 		l.add_theme_color_override("font_outline_color", INK)
 		l.add_theme_constant_override("outline_size", outline)
+		if letreiro: # letra de placa com contorno ganha a sombra projetada, igual letreiro pintado
+			shadow(l, outline)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
 
-## Título de letreiro: amarelo com contorno grosso.
-static func headline(parent: Node, value: String, size := 44, color := YELLOW) -> Label:
-	return text(parent, value, size, color, true, maxi(8, size / 4))
+## Sombra projetada da letra (a "sombra" do abridor de letras): um degrau escuro para baixo e à direita.
+static func shadow(l: Label, outline := 6, color := INK) -> void:
+	var step := maxi(2, outline / 2 + 1)
+	l.add_theme_color_override("font_shadow_color", color)
+	l.add_theme_constant_override("shadow_offset_x", step - 1)
+	l.add_theme_constant_override("shadow_offset_y", step)
+	l.add_theme_constant_override("shadow_outline_size", outline)
 
-static func panel(parent: Node, color := CREAM, radius := 20, margin := 18) -> PanelContainer:
+## Título de letreiro: cursiva de placa, amarela, com contorno e sombra projetada.
+static func headline(parent: Node, value: String, size := 44, color := YELLOW) -> Label:
+	var l := text(parent, value, size, color, true, maxi(6, size / 6))
+	l.add_theme_font_override("font", script_font())
+	return l
+
+static func panel(parent: Node, color := CREAM, radius := 18, margin := 20) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := box(color, radius, 4, 6)
+	var s := placa(color, radius, trim_for(color), 6.0)
 	s.set_content_margin_all(margin)
 	p.add_theme_stylebox_override("panel", s)
 	parent.add_child(p)
@@ -154,11 +207,14 @@ static func spacer(parent: Node, vertical := true) -> Control:
 ## Ficha de dinheiro/cerveja/giz: pílula escura com ícone e valor (fica em cima do 3D).
 static func chip(parent: Node, kind: String, value: String) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := box(SHADE, 30, 3, 0)
-	s.content_margin_left = 8
+	var s := placa(SHADE, 10, Color(CREAM, 0.45), 0.0, 3)
+	s.gap = 3
+	s.stripe_width = 1
+	s.strokes = false
+	s.content_margin_left = 10
 	s.content_margin_right = 18
-	s.content_margin_top = 4
-	s.content_margin_bottom = 4
+	s.content_margin_top = 6
+	s.content_margin_bottom = 6
 	p.add_theme_stylebox_override("panel", s)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(p)
@@ -174,18 +230,19 @@ static func card(parent: Node, action: Callable, color := CREAM, min_size := Vec
 	var b := Button.new()
 	b.name = _node_name(id) if id != "" else "card"
 	b.custom_minimum_size = min_size
-	b.add_theme_stylebox_override("normal", box(color, 24, 5, 7))
-	b.add_theme_stylebox_override("hover", box(color.lightened(0.25), 24, 5, 10))
-	b.add_theme_stylebox_override("pressed", box(color.darkened(0.08), 24, 5, 2))
-	b.add_theme_stylebox_override("hover_pressed", box(color.darkened(0.08), 24, 5, 2))
-	b.add_theme_stylebox_override("disabled", box(color.lerp(Color("6c757d"), 0.5), 24, 5, 2))
+	var trim := trim_for(color)
+	b.add_theme_stylebox_override("normal", placa(color, 18, trim, 7.0, 5))
+	b.add_theme_stylebox_override("hover", placa(color.lightened(0.12), 18, trim, 10.0, 5))
+	b.add_theme_stylebox_override("pressed", placa(color.darkened(0.08), 18, trim, 2.0, 5))
+	b.add_theme_stylebox_override("hover_pressed", placa(color.darkened(0.08), 18, trim, 2.0, 5))
+	b.add_theme_stylebox_override("disabled", placa(color.lerp(Color("7d7466"), 0.5), 18, Color.TRANSPARENT, 2.0, 5))
 	if action.is_valid():
 		b.pressed.connect(action)
 	parent.add_child(b)
 	var m := MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + side, 14)
+		m.add_theme_constant_override("margin_" + side, 17) # por dentro do filete
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(m)
 	var v := vbox(m, 8)
@@ -202,7 +259,7 @@ static func card(parent: Node, action: Callable, color := CREAM, min_size := Vec
 ## Faixa colorida dentro do cartão (cabeçalho com ícone grande).
 static func banner(parent: Node, color: Color, height := 120.0) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := box(color, 16, 4, 0)
+	var s := placa(color, 12, trim_for(color), 0.0)
 	p.add_theme_stylebox_override("panel", s)
 	p.custom_minimum_size.y = height
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -620,70 +677,186 @@ class Pips extends Control:
 			draw_circle(c, r + 3, Color("1d1020"), true, -1.0, true)
 			draw_circle(c, r, color if i < value else Color("e5d9b6"), true, -1.0, true)
 
-## Letreiro do jogo (tela inicial): placa vermelha inclinada com o nome em amarelo e uma bola 8.
+## Placa pintada à mão, como as de boteco feitas pelo abridor de letras: fundo chapado com
+## pinceladas de leve, aro escuro, filete fino por dentro com um pingo em cada canto e
+## sombra dura embaixo (placa pregada na parede). Monte com Kit.placa().
+## As peças internas são montadas no primeiro desenho: mude os campos antes de usar.
+class Placa extends StyleBox:
+	var fill := Color("f2e6c9")
+	var rim := Color("21140f") ## Aro (borda grossa).
+	var rim_width := 4
+	var radius := 14
+	var stripe := Color.TRANSPARENT ## Filete; transparente = sem filete.
+	var stripe_width := 2
+	var gap := 5 ## Do aro até o filete.
+	var shadow := 5.0 ## Sombra dura, em pixels para baixo.
+	var strokes := true ## Pinceladas no fundo (a tinta não é perfeita).
+	var _base: StyleBoxFlat
+	var _shade: StyleBoxFlat
+	var _line: StyleBoxFlat
+
+	func _build() -> void:
+		_base = _flat(fill, radius)
+		_base.set_border_width_all(rim_width)
+		_base.border_color = rim
+		_shade = _flat(Color(0.08, 0.04, 0.02, 0.5), radius)
+		_line = _flat(Color.TRANSPARENT, maxi(radius - rim_width - gap / 2, 2))
+		_line.draw_center = false
+		_line.set_border_width_all(stripe_width)
+		_line.border_color = stripe
+
+	func _flat(color: Color, r: int) -> StyleBoxFlat:
+		var f := StyleBoxFlat.new()
+		f.bg_color = color
+		f.set_corner_radius_all(r)
+		f.anti_aliasing = true
+		return f
+
+	func _draw(item: RID, rect: Rect2) -> void:
+		if _base == null:
+			_build()
+		if shadow > 0.0:
+			_shade.draw(item, Rect2(rect.position + Vector2(shadow * 0.35, shadow), rect.size))
+		_base.draw(item, rect)
+		if strokes:
+			_brush(item, rect)
+		if stripe.a <= 0.0 or rect.size.x < 40 or rect.size.y < 30:
+			return
+		var inner := rect.grow(-(rim_width + gap))
+		_line.draw(item, inner)
+		if minf(inner.size.x, inner.size.y) < 44:
+			return
+		# pingo em cada canto, por dentro da curva do filete
+		var d := _line.corner_radius_top_left * 0.3 + stripe_width + 5.0
+		var r := stripe_width + 1.4
+		for c in [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]:
+			var inward := Vector2(signf(inner.get_center().x - c.x), signf(inner.get_center().y - c.y))
+			RenderingServer.canvas_item_add_circle(item, c + inward * d, r, stripe, true)
+
+	## Pinceladas: riscos horizontais um tiquinho mais claros/escuros que o fundo. A semente vem
+	## do tamanho da placa, então o desenho não "ferve" a cada quadro.
+	func _brush(item: RID, rect: Rect2) -> void:
+		var area := Rect2(rect.position.x + radius, rect.position.y + rim_width + 2,
+			rect.size.x - radius * 2, rect.size.y - rim_width * 2 - 4)
+		if area.size.x < 10 or area.size.y < 6:
+			return
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(rect.size.x) * 7919 + int(rect.size.y) * 104729
+		var light := fill.get_luminance() < 0.5
+		for i in int(area.size.y / 9.0):
+			var y := area.position.y + rng.randf() * area.size.y
+			var x0 := area.position.x + rng.randf() * area.size.x * 0.4
+			var x1 := minf(area.end.x, x0 + area.size.x * rng.randf_range(0.3, 0.9))
+			var tone := Color(1, 1, 1, 0.03) if (rng.randf() < 0.5) == light else Color(0, 0, 0, 0.035)
+			RenderingServer.canvas_item_add_line(item, Vector2(x0, y), Vector2(x1, y), tone, rng.randf_range(3.0, 7.0), true)
+
+## Botão com letra de placa: o texto ganha a sombra projetada do letreiro pintado, que o Button
+## do Godot não sabe fazer. O Button continua medindo e posicionando tudo (o texto dele fica
+## invisível); este _draw só pinta a letra por cima, lendo a mesma margem do estilo da vez
+## (por isso o texto também "afunda" quando aperta).
+class SignButton extends Button:
+	var ink := Color("21140f")
+	var shade := Color(0, 0, 0, 0) ## Sombra da letra (a = 0: sem sombra).
+
+	func _init() -> void:
+		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
+				"font_hover_pressed_color", "font_disabled_color"]:
+			add_theme_color_override(state, Color.TRANSPARENT)
+		add_theme_constant_override("outline_size", 0)
+
+	func _draw() -> void:
+		if text == "":
+			return
+		var font := get_theme_font("font")
+		var fs := get_theme_font_size("font_size")
+		var style := get_theme_stylebox(_style_name())
+		var left := style.get_margin(SIDE_LEFT)
+		var top := style.get_margin(SIDE_TOP)
+		var w := size.x - left - style.get_margin(SIDE_RIGHT)
+		var h := size.y - top - style.get_margin(SIDE_BOTTOM)
+		var at := Vector2(left, top + (h - font.get_height(fs)) * 0.5 + font.get_ascent(fs))
+		var col := ink if not disabled else Color(ink, 0.5)
+		if shade.a > 0.0 and not disabled:
+			var step := Vector2(maxf(1.0, fs / 14.0), maxf(2.0, fs / 11.0))
+			draw_string(font, at + step, text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, shade)
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, col)
+
+	func _style_name() -> String:
+		match get_draw_mode():
+			DRAW_PRESSED: return "pressed"
+			DRAW_HOVER: return "hover"
+			DRAW_DISABLED: return "disabled"
+			DRAW_HOVER_PRESSED: return "hover_pressed"
+		return "normal"
+
+## Letreiro do jogo (tela inicial): placa de fachada pintada à mão, pendurada por duas correntes
+## e balançando de leve. Nome em letra cursiva com sombra projetada, faixa creme embaixo e a bola 8.
 class Sign extends Control:
-	var title := "SINUCA DO ZÉ"
-	var subtitle := "Sinuca de buteco"
+	const KIT := preload("res://scripts/ui_kit.gd")
+	var title := "Sinuca do Zé"
+	var subtitle := "CERVEJA GELADA • TIRA-GOSTO"
+	var since := "desde 1987"
 	var _t := 0.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(360, 260)
+		custom_minimum_size = Vector2(360, 300)
 
 	func _process(delta: float) -> void:
 		_t += delta
 		queue_redraw()
 
 	func _draw() -> void:
-		var font: Font = load("res://scripts/ui_kit.gd").display()
-		var ink := Color("1d1020")
+		var ink := KIT.INK
 		var c := size * 0.5
-		# balança de leve, como placa pendurada
-		draw_set_transform(c, deg_to_rad(-4.0 + sin(_t * 1.3) * 0.8), Vector2.ONE)
-		var w := minf(size.x - 30.0, 520.0)
-		var plate := Rect2(-w * 0.5, -90, w, 140)
-		var shadow := plate
-		shadow.position += Vector2(0, 10)
-		draw_style_box(_plate(Color(0, 0, 0, 0.45), 0), shadow)
-		draw_style_box(_plate(Color("ef233c"), 6), plate)
-		draw_style_box(_plate(Color("9b2226"), 0), plate.grow(-16))
-		# lâmpadas em volta (piscam em sequência, letreiro de bar)
-		var bulbs := 14
-		for i in bulbs:
-			var x := lerpf(plate.position.x + 18, plate.end.x - 18, i / float(bulbs - 1))
-			for y in [plate.position.y + 8.0, plate.end.y - 8.0]:
-				var on := int(_t * 4.0 + i + (0 if y < 0 else 1)) % 3 != 0
-				draw_circle(Vector2(x, y), 5, ink, true, -1.0, true)
-				draw_circle(Vector2(x, y), 3.5, Color("fff3b0") if on else Color("9c6644"), true, -1.0, true)
-		var fs := int(clampf(w / 7.2, 40.0, 70.0))
+		var w := minf(size.x - 30.0, 500.0)
+		var plate := Rect2(-w * 0.5, -78, w, 150)
+		# correntes até o prego (desenhadas antes de girar: o prego não balança)
+		var swing := deg_to_rad(-2.5 + sin(_t * 1.1) * 1.2)
+		for side in [-1.0, 1.0]:
+			var hook := c + Vector2(side * w * 0.3, -size.y * 0.5 + 8)
+			var ring := c + (Vector2(side * w * 0.3, plate.position.y + 6)).rotated(swing)
+			draw_line(hook, ring, ink, 5, true)
+			draw_line(hook, ring, Color("8d8578"), 2, true)
+			draw_circle(hook, 6, ink, true, -1.0, true)
+			draw_circle(hook, 3.5, Color("b8ad9a"), true, -1.0, true)
+		draw_set_transform(c, swing, Vector2.ONE)
+		var board := KIT.placa(KIT.RED, 16, KIT.YELLOW, 10.0, 6)
+		board.stripe_width = 3
+		board.gap = 7
+		draw_style_box(board, plate)
+		# nome: contorno grosso, sombra projetada em degrau e a letra amarela por cima
+		var font: Font = KIT.script_font()
+		var fs := int(clampf(w / 6.4, 40.0, 76.0))
 		var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var pos := Vector2(-tw * 0.5, -20 + fs * 0.35)
-		draw_string_outline(font, pos + Vector2(0, 5), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, ink)
-		draw_string_outline(font, pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, ink)
-		draw_string(font, pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffd60a"))
-		# fita creme com o subtítulo
-		var ss := 26
-		var sw := font.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x + 40
-		var ribbon := Rect2(-sw * 0.5, plate.end.y + 4, sw, 44)
-		draw_style_box(_plate(Color("fff1d0"), 4, 10), ribbon)
-		draw_string(font, Vector2(-sw * 0.5 + 20, ribbon.position.y + 31), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, ink)
+		var pos := Vector2(-tw * 0.5, plate.position.y + 58 + fs * 0.32)
+		for i in range(6, 0, -1):
+			draw_string_outline(font, pos + Vector2(i * 0.6, i), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 12, ink)
+		draw_string_outline(font, pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 12, ink)
+		draw_string(font, pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, KIT.YELLOW)
+		var small: Font = KIT.display()
+		var since_w := font.get_string_size(since, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		var since_at := Vector2(plate.end.x - since_w - 26, plate.end.y - 16)
+		draw_string_outline(font, since_at, since, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, ink)
+		draw_string(font, since_at, since, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, KIT.CREAM)
+		# faixa creme com o que o bar vende
+		var ss := 17
+		var sw := small.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x + 44
+		var ribbon := Rect2(-sw * 0.5, plate.end.y + 8, sw, 40)
+		var band := KIT.placa(KIT.CREAM, 8, KIT.RED, 6.0, 4)
+		band.gap = 3
+		band.stripe_width = 1
+		draw_style_box(band, ribbon)
+		draw_string(small, Vector2(-sw * 0.5 + 22, ribbon.position.y + 27), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, KIT.RED_DARK)
 		# bola 8 encostada no canto da placa
-		var b := Vector2(plate.end.x - 10, plate.position.y + 4)
-		draw_circle(b, 34, ink, true, -1.0, true)
-		draw_circle(b, 30, Color("161616"), true, -1.0, true)
+		var b := Vector2(plate.end.x - 6, plate.position.y + 2)
+		draw_circle(b + Vector2(3, 6), 33, Color(0, 0, 0, 0.35), true, -1.0, true)
+		draw_circle(b, 33, ink, true, -1.0, true)
+		draw_circle(b, 29, Color("161616"), true, -1.0, true)
 		draw_circle(b + Vector2(-3, -3), 13, Color("fffbea"), true, -1.0, true)
-		draw_string(font, b + Vector2(-9, 7), "8", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
-		draw_circle(b + Vector2(-14, -16), 5, Color(1, 1, 1, 0.7), true, -1.0, true)
+		draw_string(small, b + Vector2(-9, 5), "8", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
+		draw_circle(b + Vector2(-14, -16), 5, Color(1, 1, 1, 0.6), true, -1.0, true)
 		draw_set_transform(Vector2.ZERO)
-
-	func _plate(color: Color, border: int, radius := 22) -> StyleBoxFlat:
-		var s := StyleBoxFlat.new()
-		s.bg_color = color
-		s.set_corner_radius_all(radius)
-		s.set_border_width_all(border)
-		s.border_color = Color("1d1020")
-		s.anti_aliasing = true
-		return s
 
 ## Mapa da corrida do roguelite: os andares ligados por um caminho, agrupados por mundo
 ## (faixa com a cor e o nome do mundo por trás). Duelos ganham anel vermelho; chefes, coroa.

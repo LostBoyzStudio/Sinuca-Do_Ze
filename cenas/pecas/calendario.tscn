@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="FontFile" path="res://fonts/AlfaSlabOne-Regular.woff2" id="1_scvmy"]
+[ext_resource type="FontFile" path="res://fonts/Shrikhand-Regular.woff2" id="2_khrot"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1g8wx"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.9647059, 0.94509804, 0.89411765, 1)
+roughness = 0.8
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_vpigv"]
+size = Vector3(0.34, 0.5, 0.006)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_77ubi"]
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wj7ur"]
+size = Vector3(0.34600002, 0.506, 0.012)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8vrgw"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.95686275, 0.63529414, 0.34901962, 1)
+roughness = 0.8
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_ft1us"]
+size = Vector3(0.3, 0.13, 0.004)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4gqnj"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.18431373, 0.43529412, 0.6, 1)
+roughness = 0.8
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_e8qx3"]
+size = Vector3(0.3, 0.08, 0.004)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uctfq"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(1, 0.8235294, 0.24705882, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8xv10"]
+top_radius = 0.035
+bottom_radius = 0.035
+height = 0.004
+radial_segments = 20
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tljas"]
+diffuse_mode = 3
+specular_mode = 1
+albedo_color = Color(0.6039216, 0.6039216, 0.6039216, 1)
+roughness = 0.7
+rim_enabled = true
+rim = 0.25
+rim_tint = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_yh0kq"]
+top_radius = 0.008
+bottom_radius = 0.008
+height = 0.02
+radial_segments = 20
+
+[node name="Calendario" type="Node3D" unique_id=1352273425]
+
+[node name="Papel" type="MeshInstance3D" parent="." unique_id=356542835]
+material_override = SubResource("StandardMaterial3D_1g8wx")
+mesh = SubResource("BoxMesh_vpigv")
+
+[node name="@MeshInstance3D@57" type="MeshInstance3D" parent="Papel" unique_id=957327879]
+material_override = SubResource("StandardMaterial3D_77ubi")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_wj7ur")
+
+[node name="Ceu" type="MeshInstance3D" parent="." unique_id=2050373300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0.004)
+material_override = SubResource("StandardMaterial3D_8vrgw")
+mesh = SubResource("BoxMesh_ft1us")
+
+[node name="Mar" type="MeshInstance3D" parent="." unique_id=540863690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.004)
+material_override = SubResource("StandardMaterial3D_4gqnj")
+mesh = SubResource("BoxMesh_e8qx3")
+
+[node name="Sol" type="MeshInstance3D" parent="." unique_id=322140452]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.06, 0.12, 0.006)
+material_override = SubResource("StandardMaterial3D_uctfq")
+mesh = SubResource("CylinderMesh_8xv10")
+
+[node name="Brinde" type="Label3D" parent="." unique_id=1274286627]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.005, 0.005)
+pixel_size = 0.0008
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 1)
+text = "BORRACHARIA DO TONHO"
+font = ExtResource("1_scvmy")
+font_size = 26
+outline_size = 0
+
+[node name="Mes" type="Label3D" parent="." unique_id=92142161]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0.005)
+pixel_size = 0.0011
+modulate = Color(0.7019608, 0.14901961, 0.11764706, 1)
+text = "Dezembro"
+font = ExtResource("2_khrot")
+font_size = 48
+outline_size = 0
+
+[node name="Dias" type="Label3D" parent="." unique_id=1475466852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0.005)
+pixel_size = 0.0011
+modulate = Color(0.12941177, 0.078431375, 0.05882353, 0.8)
+text = "1  2  3  4  5  6  7
+ 8  9 10 11 12 13 14
+15 16 17 18 19 20 21
+22 23 24 25 26 27 28
+29 30 31"
+font = ExtResource("1_scvmy")
+font_size = 22
+outline_size = 0
+
+[node name="@MeshInstance3D@61" type="MeshInstance3D" parent="." unique_id=1905635999]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.235, 0.008)
+material_override = SubResource("StandardMaterial3D_tljas")
+mesh = SubResource("CylinderMesh_yh0kq")

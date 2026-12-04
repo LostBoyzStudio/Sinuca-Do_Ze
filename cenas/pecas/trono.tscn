@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/mundos/adereco.gd" id="1_s5jk4"]
-[ext_resource type="FontFile" path="res://fonts/LilitaOne-Regular.ttf" id="2_5a8v1"]
+[ext_resource type="FontFile" path="res://fonts/AlfaSlabOne-Regular.woff2" id="2_5a8v1"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xk8vv"]
 diffuse_mode = 3

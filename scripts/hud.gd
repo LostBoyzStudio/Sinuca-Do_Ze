@@ -70,9 +70,10 @@ func _ready() -> void:
 	_place(placar, Vector4(0.5, 0, 0.5, 0), Vector4(-430, 12, 430, 200))
 
 	_callout = PanelContainer.new()
-	var cs := Kit.box(Kit.YELLOW, 18, 4, 5)
-	cs.content_margin_left = 22
-	cs.content_margin_right = 22
+	var cs := Kit.placa(Kit.YELLOW, 12, Kit.RED, 5.0)
+	cs.gap = 3
+	cs.content_margin_left = 24
+	cs.content_margin_right = 24
 	_callout.add_theme_stylebox_override("panel", cs)
 	_callout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_callout_label = Kit.text(_callout, "", 22, INK, true)
@@ -271,12 +272,12 @@ func popup(title: String, color := Kit.CREAM, accent := Kit.RED) -> VBoxContaine
 	var lines := title.split("\n")
 	_ribbon_label.text = lines[0]
 	_ribbon.visible = lines[0] != ""
-	var style := Kit.box(color, 26, 5, 10)
+	var style := Kit.placa(color, 20, Kit.trim_for(color), 10.0, 5)
 	style.set_content_margin_all(5) # a faixa encosta na borda
 	_panel.add_theme_stylebox_override("panel", style)
 	var band := Kit.box(accent, 0, 0, 0)
-	band.corner_radius_top_left = 21
-	band.corner_radius_top_right = 21
+	band.corner_radius_top_left = 15
+	band.corner_radius_top_right = 15
 	band.border_width_bottom = 5
 	band.content_margin_top = 12
 	band.content_margin_bottom = 14
@@ -425,15 +426,15 @@ func _cartoon_theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = Kit.display()
 	t.default_font_size = 26
-	t.set_stylebox("normal", "Button", Kit.box(Kit.YELLOW))
-	t.set_stylebox("hover", "Button", Kit.box(Color("ffd166")))
-	t.set_stylebox("pressed", "Button", Kit.box(Kit.ORANGE))
+	t.set_stylebox("normal", "Button", Kit.placa(Kit.YELLOW, 14, Kit.RED))
+	t.set_stylebox("hover", "Button", Kit.placa(Kit.YELLOW.lightened(0.12), 14, Kit.RED, 7.0))
+	t.set_stylebox("pressed", "Button", Kit.placa(Kit.YELLOW.darkened(0.1), 14, Kit.RED, 1.0))
 	# Com o D-pad é o foco que mostra onde você está: moldura vermelha grossa por cima.
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.set_border_width_all(6)
 	focus.border_color = Kit.RED
-	focus.set_corner_radius_all(18)
+	focus.set_corner_radius_all(16)
 	focus.set_expand_margin_all(4)
 	for type in ["Button", "HSlider", "LineEdit"]:
 		t.set_stylebox("focus", type, focus)

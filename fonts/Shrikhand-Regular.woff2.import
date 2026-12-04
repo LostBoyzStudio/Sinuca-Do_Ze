@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dprlbwippjqwh"
-path="res://.godot/imported/LilitaOne-Regular.ttf-150579ea79b262716ec303b5070fa68e.fontdata"
+uid="uid://dehtwf8ihs21u"
+path="res://.godot/imported/Shrikhand-Regular.woff2-fe2a51ad1d4e864263e91a4ae2b6c2ae.fontdata"
 
 [deps]
 
-source_file="res://fonts/LilitaOne-Regular.ttf"
-dest_files=["res://.godot/imported/LilitaOne-Regular.ttf-150579ea79b262716ec303b5070fa68e.fontdata"]
+source_file="res://fonts/Shrikhand-Regular.woff2"
+dest_files=["res://.godot/imported/Shrikhand-Regular.woff2-fe2a51ad1d4e864263e91a4ae2b6c2ae.fontdata"]
 
 [params]
 

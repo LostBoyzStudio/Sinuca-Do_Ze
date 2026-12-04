@@ -72,9 +72,13 @@ static func _mode_card(parent: Control, name: String, desc: String, icon: String
 ## "Botão" de mentira dentro de um cartão (o cartão todo é que é clicável).
 static func _pill(parent: Control, label: String, color: Color, size := 26) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := Kit.box(color, 30, 4, 4)
-	s.content_margin_top = 6
-	s.content_margin_bottom = 8
+	var big := size >= 22
+	var s := Kit.placa(color, 10 if big else 8, Kit.trim_for(color) if big else Color.TRANSPARENT, 4.0 if big else 0.0, 4 if big else 3)
+	s.gap = 3
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	s.content_margin_top = 7 if big else 3
+	s.content_margin_bottom = 9 if big else 4
 	p.add_theme_stylebox_override("panel", s)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(p)
@@ -206,11 +210,12 @@ static func run(hud, d: Dictionary, on: Dictionary) -> void:
 		Kit.icon(h, w.icon, 36)
 		var l := Kit.text(h, "%s: %s" % [w.name, w.short], 19, Kit.LIGHT, false, 6)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Kit.text(mv, "Desafio = limpe a mesa  •  Anel vermelho = duelo  •  Coroa = chefe  •  Venceu? Escolha um perk.",
-		17, Kit.YELLOW, false, 6)
+	var legend := Kit.text(mv, "Desafio = limpe a mesa  •  Anel vermelho = duelo  •  Coroa = chefe  •  Venceu? Escolha um perk.",
+		16, Kit.YELLOW, false, 6)
+	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	var side := Kit.panel(row, Kit.CREAM, 24, 20)
-	side.custom_minimum_size.x = 360
+	var side := Kit.panel(row, Kit.CREAM, 20, 20)
+	side.custom_minimum_size.x = 340
 	var v := Kit.vbox(side, 12)
 	_center_text(v, "SUA BAGAGEM", 28, Kit.INK)
 	var hearts := Kit.hbox(v, 4)
@@ -228,8 +233,8 @@ static func run(hud, d: Dictionary, on: Dictionary) -> void:
 		pips.custom_minimum_size.x = u.max * 28
 		h.add_child(pips)
 	Kit.spacer(v)
-	Kit.button(v, "OFICINA", on.shop, Kit.SKY, 26, "oficina")
-	var go := Kit.button(v, "COMEÇAR CORRIDA", on.start, Kit.RED, 30, "comecar")
+	Kit.button(v, "OFICINA", on.shop, Kit.SKY, 24, "oficina")
+	var go := Kit.button(v, "COMEÇAR CORRIDA", on.start, Kit.RED, 25, "comecar")
 	go.custom_minimum_size.y = 72
 	go.set_meta("first", true)
 
@@ -378,7 +383,7 @@ static func options(hud, d: Dictionary, on: Dictionary) -> void:
 	var cv := Kit.vbox(credits, 10)
 	Kit.text(cv, "CRÉDITOS", 30, Kit.YELLOW, true, 8)
 	for line in ["Um jogo da Lost Boys Studio", "Sons de sinuca: alex_jauk e freesound_community (Pixabay)",
-			"Fonte: Lilita One, de Juan Montoreano (OFL)", "Feito com Godot Engine"]:
+			"Fontes: Alfa Slab One (JM Solé) e Shrikhand (Jonny Pinhorn), licença OFL", "Feito com Godot Engine"]:
 		var l := Kit.text(cv, line, 20, Kit.LIGHT, false, 6)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Kit.spacer(cv)

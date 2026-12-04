@@ -42,7 +42,7 @@ func duelo(data: Dictionary) -> void:
 	var mid := Kit.vbox(row, 0)
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.custom_minimum_size.x = 150
-	var pill := _box(mid, Kit.SHADE, Kit.INK, 20)
+	var pill := _box(mid, Kit.SHADE, Kit.INK, 14)
 	var inner := Kit.vbox(pill, -4)
 	var score := Kit.text(inner, "%d  ×  %d" % [data.score[0], data.score[1]], 40, Kit.YELLOW, true, 10)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -176,14 +176,18 @@ func _row(parent: Control, gap: int) -> HBoxContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return row
 
-func _box(parent: Control, fill: Color, border: Color, radius := 18, width := 4) -> PanelContainer:
+## Plaquinha escura de placar: aro na cor pedida (amarelo = quem joga) e filete creme apagado.
+func _box(parent: Control, fill: Color, border: Color, radius := 12, width := 4, trim := true) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := Kit.box(fill, radius, width, 0)
-	s.border_color = border
-	s.content_margin_left = 12
-	s.content_margin_right = 12
-	s.content_margin_top = 6
-	s.content_margin_bottom = 6
+	var s := Kit.placa(fill, radius, Color(Kit.CREAM, 0.32) if trim else Color.TRANSPARENT, 0.0, width)
+	s.rim = border
+	s.gap = 3
+	s.stripe_width = 1
+	s.strokes = false
+	s.content_margin_left = 14
+	s.content_margin_right = 14
+	s.content_margin_top = 7
+	s.content_margin_bottom = 7
 	p.add_theme_stylebox_override("panel", s)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(p)
@@ -191,9 +195,9 @@ func _box(parent: Control, fill: Color, border: Color, radius := 18, width := 4)
 
 ## Etiqueta de letreiro (SUA VEZ, FALTA!).
 func _tag(parent: Control, value: String, fill: Color, ink: Color) -> PanelContainer:
-	var p := _box(parent, fill, Kit.INK, 12, 3)
-	(p.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_top = 1
-	(p.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_bottom = 1
+	var p := _box(parent, fill, Kit.INK, 8, 3, false)
+	p.get_theme_stylebox("panel").content_margin_top = 1
+	p.get_theme_stylebox("panel").content_margin_bottom = 2
 	Kit.text(p, value, 16, ink, true, 0 if ink == Kit.INK else 5)
 	return p
 
