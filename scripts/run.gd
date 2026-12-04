@@ -2,6 +2,7 @@ extends RefCounted
 ## Roguelite: estado da corrida + progresso permanente (o que faz ser "lite").
 
 const SAVE_PATH := "user://save.json"
+const Table := preload("res://scripts/physics.gd")
 ## Andares, mundos e perks são dados editáveis no inspetor (scripts/dados/*.gd):
 ## dados/campanha.tres lista os andares em ordem e os perks; cada andar aponta para o seu mundo.
 ## Aqui fica só a regra do jogo que usa esses números.
@@ -140,11 +141,32 @@ func setup_floor(table) -> void:
 	var corner := Vector2([-1.0, 1.0].pick_random(), [-1.0, 1.0].pick_random()).normalized()
 	table.tilt = corner * slope
 	shuffle_wind(table)
+	place_traps(table)
 	table.golden = randi() % 6 if perk("coringa") > 0 and not f.is_duel() else -1
 	_coco_ready = perk("coco") > 0
 	_golden_hit = false
 	notes = []
 	shots = 0 if f.is_duel() else numbers.size() + f.tacadas_extras + 2 * perk("folego") + up("tacada")
+
+## Armadilhas do mundo (e as extras do andar) em lugares sorteados. O tipo no recurso segue a
+## mesma ordem do enum Trap da física.
+func place_traps(table) -> void:
+	var f := floor_data()
+	for a: ArmadilhaDados in f.mundo.armadilhas + f.armadilhas_extras:
+		for i in a.count(f.segundo_andar):
+			if a.tipo == Table.Trap.PORTAL:
+				table.place_portals(a.raio, a.aparencia)
+			else:
+				table.place_trap(a.tipo, a.raio, a.forca, a.aparencia)
+
+## Nomes das armadilhas deste andar, para a abertura ("Copo americano, Poça de cerveja").
+func trap_names() -> Array:
+	var f := floor_data()
+	var names: Array = []
+	for a: ArmadilhaDados in f.mundo.armadilhas + f.armadilhas_extras:
+		if a.count(f.segundo_andar) > 0 and a.nome != "" and not names.has(a.nome):
+			names.append(a.nome)
+	return names
 
 ## Vento do mundo: troca de lado a cada tacada (o main chama antes de cada vez).
 func shuffle_wind(table) -> void:

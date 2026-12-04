@@ -486,6 +486,9 @@ func _start_floor() -> void:
 		lines.append(world.regra)
 	if run.boss() != "":
 		lines.append("CHEFE: " + run.boss())
+	var traps := run.trap_names()
+	if not traps.is_empty():
+		lines.append("Na mesa: " + ", ".join(traps) + ".")
 	if run.is_duel():
 		lines.append("Duelo contra %s: encaçape suas bolas e a 8 antes dele." % run.duelist())
 	if lines.is_empty():
@@ -531,7 +534,7 @@ func _next_turn() -> void:
 		view.rival.vigiar(rules != null and rules.turn == me)
 	if mode == Mode.RUN: # praia: o vento muda a cada vez; setas no pano mostram vento + ladeira
 		run.shuffle_wind(table)
-		view.show_flow(table.wind + table.tilt)
+		view.show_flow(table.wind, table.tilt)
 	view.wear(rival_skin if rules and rules.turn != me else wallet.skin)
 	_update_info()
 	if rules and rules.turn != me:

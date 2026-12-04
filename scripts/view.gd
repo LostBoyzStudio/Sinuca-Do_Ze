@@ -48,6 +48,9 @@ var _orbit_angle := 0.0
 var _drunk := 0.0 ## 0 sóbrio .. 1 "modo impossível": balança a câmera, borra e fecha os olhos.
 var _vignette: ShaderMaterial
 var worlds: Worlds ## Cenários do roguelite (praia, arraial, lua).
+const Traps := preload("res://scripts/armadilhas.gd")
+var traps: Traps ## Armadilhas da mesa (desenho; a física fica em table.traps).
+var _table: Table ## Mesa que está sendo desenhada (as armadilhas leem dela).
 var rival: Node3D ## Adversário em pé ao lado da mesa (cenas/personagens/*.tscn), ou null.
 var spectating := false ## Vez do adversário: câmera do outro lado da mesa, olhando ele jogar.
 var _spectate_from := Vector2.ZERO ## Onde ele vai tacar (a câmera fica do lado oposto).
@@ -69,9 +72,56 @@ var _walk := Vector2(Table.HALF_W + 0.5, Table.HALF_H + 0.5)
 var _felt: MeshInstance3D
 var _cushions: Array[MeshInstance3D] = []
 var _woods: Array[MeshInstance3D] = []
-var _arrows: Array[MeshInstance3D] = [] ## Setas no pano: para onde o vento/ladeira puxa.
-var _flow := Vector2.ZERO
-var _flow_t := 0.0
+var _flow_mat: ShaderMaterial ## Pano "vivo": linhas de vento passando e sombra do lado baixo da ladeira.
+var _under: Array[MeshInstance3D] = [] ## Contorno escuro embaixo de cada segmento da mira.
+## Desenhado por cima do pano (sem setas): o vento vira traços de desenho animado que passam no
+## sentido dele; a ladeira escurece o lado baixo da mesa, como uma mesa torta de verdade.
+const FLOW_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec2 wind = vec2(0.0);
+uniform vec2 tilt = vec2(0.0);
+uniform vec2 half_size = vec2(1.27, 0.635);
+varying vec2 p;
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	float a = 0.0;
+	vec3 col = vec3(0.0);
+	// Ladeira: lado baixo mais escuro (até ~30%), suave como sombra.
+	float ts = length(tilt);
+	if (ts > 0.001) {
+		vec2 d = tilt / ts;
+		float k = clamp(dot(p / half_size, d) * 0.5 + 0.5, 0.0, 1.0);
+		a = smoothstep(0.0, 1.0, k) * clamp(ts / 0.17, 0.5, 1.0) * 0.5;
+	}
+	// Vento (traços brancos rápidos) e ladeira (traços escuros lentos descendo): faixas finas que
+	// passam no sentido do puxão, cada uma no seu ritmo, ondulando um pouco.
+	float ws = length(wind);
+	float dark = 0.0;
+	if (ws < 0.001 && ts > 0.001) { ws = ts * 0.35; dark = 1.0; }
+	if (ws > 0.001) {
+		vec2 d = (dark > 0.5 ? tilt / ts : wind / ws);
+		vec2 n = vec2(-d.y, d.x);
+		float across = dot(p, n);
+		float lane = floor(across / 0.075);
+		float r = hash(lane);
+		if (r > 0.45) {
+			float along = dot(p, d) + sin(across * 9.0 + TIME * 1.7 + r * 6.0) * 0.02;
+			float speed = 0.35 + r * 0.45 + ws * 2.0;
+			float f = fract((along - TIME * speed) / 1.3 + r * 7.0);
+			float len = 0.18 + hash(lane + 3.0) * 0.14;
+			float body = smoothstep(0.0, len * 0.35, f) * (1.0 - smoothstep(len * 0.5, len, f));
+			float thin = 1.0 - smoothstep(0.0025, 0.006, abs(fract(across / 0.075) - 0.5) * 0.075);
+			float w = body * thin * clamp(ws / 0.2, 0.45, 1.0) * (dark > 0.5 ? 0.4 : 0.55);
+			col = mix(col, mix(vec3(1.0), vec3(1.0, 0.86, 0.45), dark), w / max(a + w, 0.0001));
+			a = max(a, w);
+		}
+	}
+	ALBEDO = col;
+	ALPHA = a;
+}
+"""
 const VIGNETTE := """
 shader_type canvas_item;
 uniform float amount = 0.0;
@@ -111,7 +161,14 @@ func _ready() -> void:
 		veil.material = _vignette
 		layer.add_child(veil)
 	_build_table()
+	traps = Traps.new()
+	traps.name = "Armadilhas"
+	add_child(traps)
 	for i in 8:
+		var under := _flat_line(Color(0.06, 0.03, 0.08, 0.55), 0.018)
+		under.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		under.position.y = -0.0005
+		_under.append(under)
 		_lines.append(_flat_line(Color.WHITE))
 	_ghost = MeshInstance3D.new()
 	var ring := TorusMesh.new()
@@ -136,6 +193,17 @@ func _build_table() -> void:
 	var felt := Toon.box(self, Vector3(w, 0.05, h), Vector3(0, -0.025, 0), Color("0e7d45"), 0.0)
 	felt.material_override.roughness = 1.0
 	_felt = felt
+	var flow := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(w, h)
+	flow.mesh = plane
+	_flow_mat = ShaderMaterial.new()
+	_flow_mat.shader = Shader.new()
+	_flow_mat.shader.code = FLOW_SHADER
+	flow.material_override = _flow_mat
+	flow.position.y = 0.0015
+	flow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(flow)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			Toon.box(self, Vector3(0.16, 0.62, 0.16), Vector3(sx * 1.15, -0.5, sz * 0.5), Color("5e3417"), 0.012)
@@ -170,10 +238,10 @@ func _flat(color: Color) -> StandardMaterial3D:
 	m.albedo_color = color
 	return m
 
-func _flat_line(color: Color) -> MeshInstance3D:
+func _flat_line(color: Color, width := 0.008) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1, 0.003, 0.008)
+	mesh.size = Vector3(1, 0.003, width)
 	node.mesh = mesh
 	node.material_override = _flat(color)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -267,6 +335,8 @@ static func ball_color(num: int) -> Color:
 	return COLORS[num - 8 if num > 8 else num]
 
 func build_balls(table: Table) -> void:
+	_table = table
+	traps.build(table)
 	for node in _balls.values():
 		node.queue_free()
 	for node in _extras:
@@ -506,56 +576,17 @@ func _on_floor(g: Vector3) -> Vector2:
 	var l := to_local(g)
 	return Vector2(l.x, l.z)
 
-## Setas no pano mostrando para onde vento + ladeira puxam as bolas (zero = some).
-## O tamanho e a opacidade crescem com a força; elas deslizam no sentido do puxão.
-func show_flow(pull: Vector2) -> void:
-	_flow = pull
+## O pano mostra o que puxa as bolas: traços de vento e a sombra da ladeira (zero = pano limpo).
+func show_flow(wind: Vector2, tilt := Vector2.ZERO) -> void:
 	if worlds:
-		worlds.set_wind(pull)
-	if _arrows.is_empty() and pull != Vector2.ZERO:
-		for i in 15:
-			var arrow := MeshInstance3D.new()
-			var tri := PrismMesh.new()
-			tri.size = Vector3(0.12, 0.14, 0.002)
-			arrow.mesh = tri
-			var m := StandardMaterial3D.new()
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.albedo_color = Color(1, 1, 1, 0.3)
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-			arrow.material_override = m
-			arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(arrow)
-			_arrows.append(arrow)
-	for arrow in _arrows:
-		arrow.visible = pull != Vector2.ZERO
-
-func _move_arrows(delta: float) -> void:
-	if _flow == Vector2.ZERO or _arrows.is_empty():
-		return
-	_flow_t = fmod(_flow_t + delta * 0.25, 1.0)
-	var dir := _flow.normalized()
-	var strength := clampf(_flow.length() / 0.2, 0.3, 1.0)
-	# Deitar o prisma (girar -90° no X) põe a ponta em -Z; girar no Y leva -Z até (dir.x, dir.y).
-	var yaw := atan2(-dir.x, -dir.y)
-	for i in _arrows.size():
-		var col := i % 5
-		var row := i / 5
-		# grade 5x3 que desliza no sentido do puxão e dá a volta dentro do pano
-		var base := Vector2(lerpf(-0.95, 0.95, col / 4.0), lerpf(-0.42, 0.42, row / 2.0))
-		var p := base + dir * _flow_t * 0.48
-		p.x = wrapf(p.x, -1.15, 1.15)
-		p.y = wrapf(p.y, -0.55, 0.55)
-		var arrow := _arrows[i]
-		arrow.position = Vector3(p.x, 0.002, p.y)
-		# prisma deitado: a ponta (+Y do prisma) aponta para "dir" no plano da mesa
-		arrow.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
-		arrow.scale = Vector3.ONE * (0.7 + strength * 0.5)
-		(arrow.material_override as StandardMaterial3D).albedo_color.a = 0.12 + strength * 0.22
+		worlds.set_wind(wind)
+	_flow_mat.set_shader_parameter("wind", wind)
+	_flow_mat.set_shader_parameter("tilt", tilt)
 
 # ---------- Por quadro ----------
 
 func sync(table: Table, delta: float) -> void:
+	traps.sync(table, delta)
 	for disc in _pockets:
 		disc.scale = Vector3(table.pocket_radius, 1.0, table.pocket_radius)
 	for b in table.balls:
@@ -576,7 +607,6 @@ func sync(table: Table, delta: float) -> void:
 		_trail.emitting = table.ball(0).alive and table.ball(0).vel.length() > 0.3 and (mood > 0 or _built == "ouro")
 
 func _process(delta: float) -> void:
-	_move_arrows(delta)
 	var target := _camera_target(delta)
 	# Sentado, a câmera segue o olhar quase na hora; nas transições ela "caminha" devagar.
 	var speed := 25.0 if seated and _view.origin.distance_to(seat.origin) < 0.1 else 5.0
@@ -672,9 +702,16 @@ func _line(node: MeshInstance3D, from: Vector2, to: Vector2, color: Color) -> vo
 	node.rotation = Vector3(0, -d.angle(), 0)
 	node.scale = Vector3(maxf(d.length(), 0.001), 1, 1)
 	node.material_override.albedo_color = color
+	var i := _lines.find(node)
+	if i >= 0: # contorno escuro: a linha aparece em qualquer pano (azul, juta, verde)
+		var under := _under[i]
+		under.visible = node.visible
+		under.position = node.position - Vector3(0, 0.0005, 0)
+		under.rotation = node.rotation
+		under.scale = Vector3(node.scale.x + 0.01, 1, 1)
 
 func hide_aim() -> void:
-	for node in _lines:
+	for node in _lines + _under:
 		node.visible = false
 	_ghost.visible = false
 	_stick.visible = false
@@ -740,7 +777,7 @@ func show_aim(table: Table, dir: Vector2, power: float, level: int, english := V
 	hide_aim()
 	var plan := table.predict(dir, english, mini(level, 2))
 	var path: PackedVector2Array = plan.path
-	var white := Color.WHITE if mood == 0 else Color("e0aaff")
+	var white := Color.WHITE
 	var used := 0
 	for i in path.size() - 1:
 		_line(_lines[used], path[i], path[i + 1], white)
@@ -801,6 +838,24 @@ func react(e: Dictionary) -> void:
 				fx.burst(p, color, 30, 1.4, 0.06)
 				fx.popup("BRANCA!" if cue else "+1", p + Vector3(0, 0.1, 0), color)
 				fx.flash(color, 0.12)
+		"trap":
+			var k := clampf(e.speed / 2.5, 0.1, 1.0)
+			match e.look:
+				"copo", "garrafa":
+					sfx.play("clink", 0.25 + k * 0.6, 1.0 + randf() * 0.2)
+				_:
+					sfx.play("rail", 0.2 + k * 0.6, 0.7)
+			if _table:
+				traps.bump(_table, e.pos)
+			if fancy and e.look == "caranguejo":
+				fx.popup("AI!", p + Vector3(0, 0.12, 0), Color("e85d04"), 0.8)
+		"warp":
+			sfx.play("magic", 0.5, 1.4)
+			fx.burst(p, Color("c77dff"), 20, 0.9, 0.04)
+			var out := Vector3(e.to.x, Table.R, e.to.y)
+			fx.burst(out, Color("c77dff"), 20, 0.9, 0.04)
+			if fancy:
+				fx.popup("VUPT!", out + Vector3(0, 0.12, 0), Color("c77dff"), 0.9)
 		"golden":
 			sfx.play("magic", 0.7)
 			fx.burst(p, Color("ffd60a"), 40, 1.6, 0.07)

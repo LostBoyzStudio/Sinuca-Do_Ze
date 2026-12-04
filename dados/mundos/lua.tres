@@ -3,6 +3,10 @@
 [ext_resource type="PackedScene" path="res://cenas/mundos/lua.tscn" id="1_8hj3g"]
 [ext_resource type="Script" path="res://scripts/dados/mundo_dados.gd" id="2_hnjlw"]
 
+[ext_resource type="Resource" path="res://dados/armadilhas/pedra.tres" id="arm_pedra"]
+[ext_resource type="Resource" path="res://dados/armadilhas/cratera.tres" id="arm_cratera"]
+[ext_resource type="Script" path="res://scripts/dados/armadilha_dados.gd" id="arm_script"]
+
 [resource]
 script = ExtResource("2_hnjlw")
 id = "lua"
@@ -15,3 +19,4 @@ cena = ExtResource("1_8hj3g")
 atrito = 0.5
 quique = 0.92
 dica = "Gravidade baixa"
+armadilhas = Array[ExtResource("arm_script")]([ExtResource("arm_pedra"), ExtResource("arm_cratera")])

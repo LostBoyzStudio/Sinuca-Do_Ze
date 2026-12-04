@@ -3,6 +3,10 @@
 [ext_resource type="PackedScene" path="res://cenas/mundos/arraial.tscn" id="1_aen80"]
 [ext_resource type="Script" path="res://scripts/dados/mundo_dados.gd" id="2_pb530"]
 
+[ext_resource type="Resource" path="res://dados/armadilhas/garrafa.tres" id="arm_garrafa"]
+[ext_resource type="Resource" path="res://dados/armadilhas/bombinha.tres" id="arm_bombinha"]
+[ext_resource type="Script" path="res://scripts/dados/armadilha_dados.gd" id="arm_script"]
+
 [resource]
 script = ExtResource("2_pb530")
 id = "arraial"
@@ -14,3 +18,4 @@ icone = "fire"
 cena = ExtResource("1_aen80")
 ladeira = Vector2(0.1, 0.17)
 dica = "Mesa torta"
+armadilhas = Array[ExtResource("arm_script")]([ExtResource("arm_garrafa"), ExtResource("arm_bombinha")])

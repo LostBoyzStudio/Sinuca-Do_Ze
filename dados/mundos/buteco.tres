@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/dados/mundo_dados.gd" id="1_vqoyq"]
 
+[ext_resource type="Resource" path="res://dados/armadilhas/copo.tres" id="arm_copo"]
+[ext_resource type="Resource" path="res://dados/armadilhas/poca.tres" id="arm_poca"]
+[ext_resource type="Script" path="res://scripts/dados/armadilha_dados.gd" id="arm_script"]
+
 [resource]
 script = ExtResource("1_vqoyq")
 id = "buteco"
@@ -10,3 +14,4 @@ resumo = "mesa de casa, sem surpresa."
 regra = "Mesa de casa. Aqui é só sinuca."
 cor = Color(1, 0.62352943, 0.10980392, 1)
 icone = "beer"
+armadilhas = Array[ExtResource("arm_script")]([ExtResource("arm_copo"), ExtResource("arm_poca")])

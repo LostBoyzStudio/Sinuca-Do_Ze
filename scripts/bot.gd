@@ -11,6 +11,11 @@ static func _clear(table: Table, from: Vector2, to: Vector2, ignore: Array) -> b
 		var close := Geometry2D.get_closest_point_to_segment(b.pos, from, to)
 		if close.distance_to(b.pos) < 2.0 * Table.R * 0.95:
 			return false
+	for t in table.traps: # copo, garrafa, caranguejo... no caminho: tacada ruim
+		if Table.is_solid(t):
+			var close := Geometry2D.get_closest_point_to_segment(t.pos, from, to)
+			if close.distance_to(t.pos) < t.r + Table.R:
+				return false
 	return true
 
 static func choose(table: Table, targets: Array, level: int) -> Dictionary:

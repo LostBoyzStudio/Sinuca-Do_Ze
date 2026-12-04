@@ -21,6 +21,8 @@ enum Tipo { DESAFIO, DUELO }
 @export var chefe := "" ## Texto do chefe ("O Avarento: caçapas apertadas"). Vazio = andar normal.
 @export_range(0.5, 1.5, 0.05) var cacapas := 1.0 ## Tamanho das caçapas (0.85 = 15% menores).
 @export_range(0.0, 0.5, 0.05) var atrito_extra := 0.0 ## Pano mais pesado.
+## Armadilhas a mais só neste andar (somam com as do mundo). Bom para chefes.
+@export var armadilhas_extras: Array[ArmadilhaDados] = []
 
 func is_duel() -> bool:
 	return tipo == Tipo.DUELO

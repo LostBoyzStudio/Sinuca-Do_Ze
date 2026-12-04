@@ -55,8 +55,8 @@ luz_da_mesa = Color(0.9098039, 0.93333334, 1, 1)
 forca_da_luz = 2.6
 luz_da_mesa_segundo_andar = Color(0.9098039, 0.93333334, 1, 1)
 forca_da_luz_segundo_andar = 2.6
-pano = Color(0.29411766, 0.24705882, 0.56078434, 1)
-tabela = Color(0.22745098, 0.19215687, 0.4392157, 1)
+pano = Color(0.2353, 0.2510, 0.3216, 1)
+tabela = Color(0.1725, 0.1843, 0.2471, 1)
 madeira = Color(0.5529412, 0.6, 0.68235296, 1)
 
 [node name="Ceu" type="WorldEnvironment" parent="." unique_id=382213091]

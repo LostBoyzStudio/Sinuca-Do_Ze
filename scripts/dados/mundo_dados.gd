@@ -20,3 +20,8 @@ extends Resource
 @export_range(0.2, 2.0, 0.05) var atrito := 1.0 ## Multiplica o atrito do pano (0.5 = bola desliza o dobro).
 @export_range(0.3, 1.0, 0.01) var quique := 0.78 ## Quanto a tabela devolve da velocidade (0.78 = normal).
 @export var dica := "" ## Lembrete no topo da tela ("Mesa torta"). Com vento, o jogo escreve a força sozinho.
+
+@export_group("Armadilhas")
+## Armadilhas da mesa deste mundo (copo, poça, caranguejo...). A quantidade de cada uma muda
+## no 2º andar do mundo. O lugar é sorteado a cada andar.
+@export var armadilhas: Array[ArmadilhaDados] = []

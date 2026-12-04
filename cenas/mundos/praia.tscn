@@ -136,8 +136,8 @@ script = ExtResource("1_rgby1")
 ceu_segundo_andar = SubResource("Environment_b6u0s")
 luz_da_mesa_segundo_andar = Color(1, 0.8509804, 0.627451, 1)
 forca_da_luz_segundo_andar = 3.4
-pano = Color(0.12156863, 0.47843137, 0.7607843, 1)
-tabela = Color(0.08627451, 0.3764706, 0.61960787, 1)
+pano = Color(0.0784, 0.4196, 0.4392, 1)
+tabela = Color(0.0588, 0.3216, 0.3412, 1)
 madeira = Color(0.8509804, 0.627451, 0.4, 1)
 
 [node name="Ceu" type="WorldEnvironment" parent="." unique_id=1271643023]
