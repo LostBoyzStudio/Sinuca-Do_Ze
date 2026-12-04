@@ -7,6 +7,9 @@ extends Node3D
 ## (celular, cerveja, TV). Antes de voltar a olhar ele VIRA a cabeça devagar: esse é o aviso
 ## para você soltar a bola. Se ele estiver OLHANDO com você mexendo numa bola: flagra.
 ##
+## Na vez dele, ele é quem joga: anda em volta da mesa até atrás da branca (andar), se debruça
+## com o taco (mirar) e dá a tacada (tacar). Depois volta para o lugar dele.
+##
 ## A frente do personagem é o +Z local: o jogo vira ele para a mesa.
 
 signal olhar_mudou(estado: int)
@@ -69,20 +72,88 @@ enum Distracao { CELULAR, CERVEJA, TV }
 ## Segundos virando a cabeça de volta: o aviso. Menor = adversário mais esperto.
 @export_range(0.2, 2.0, 0.05) var aviso := 0.8
 
+@export_group("Jogando")
+## Velocidade andando em volta da mesa (metros por segundo).
+@export_range(0.5, 3.0, 0.1) var passo := 1.4
+## Quanto ele se debruça na mesa para tacar (radianos).
+@export_range(0.0, 0.8, 0.05) var debrucar := 0.45
+
 var estado := Olhar.MESA
 var _watching := false ## É a vez do jogador (o adversário fica de olho e se distrai).
 var _timer := 0.0
 var _time := 0.0
 var _alarm := 0.0 ## Tempo restante do "!" do flagra.
+var _yaw := 0.0 ## Para onde ele vira (o corpo gira suave até aqui).
+var _walking := false
+var _step := 0.0 ## Fase da passada.
+var _aiming := false ## Debruçado na mesa com o taco.
+var _lean := 0.0
+var _stroke := 0.0 ## Braço da tacada: puxa para trás e solta.
+var _route: Tween
+var _rest := {} ## Posições originais das pernas e sapatos (a passada mexe em volta delas).
 
 @onready var _head: Node3D = $Cabeca
 @onready var _arm: Node3D = $BracoDireito
+@onready var _arm_l: Node3D = $BracoEsquerdo
 @onready var _shout: Label3D = $Flagra
 
 func _ready() -> void:
 	_paint()
+	for leg in ["Perna", "Perna2", "Sapato", "Sapato2"]:
+		var node := get_node_or_null(leg) as Node3D
+		if node:
+			_rest[leg] = node.position
+	_yaw = rotation.y
 	if not Engine.is_editor_hint():
 		_shout.visible = false
+
+## Vira de frente para um ponto (global). instant = sem girar devagar.
+func virar_para(alvo: Vector3, instant := false) -> void:
+	var d := alvo - global_position
+	if Vector2(d.x, d.z).length() < 0.01:
+		return
+	_yaw = atan2(d.x, d.z) # a frente é o +Z
+	if instant:
+		rotation.y = _yaw
+
+## Anda pelos pontos (globais) e no fim vira para "olhar". Devolve quantos segundos leva.
+func andar(pontos: PackedVector3Array, olhar: Vector3) -> float:
+	if _route:
+		_route.kill()
+	_aiming = false
+	_route = create_tween()
+	var total := 0.0
+	var prev := global_position
+	for p in pontos:
+		var d := prev.distance_to(p)
+		if d < 0.02:
+			continue
+		var t := d / passo
+		_route.tween_callback(virar_para.bind(p))
+		_route.tween_property(self, "global_position", p, t)
+		total += t
+		prev = p
+	_walking = total > 0.0
+	_route.tween_callback(func():
+		_walking = false
+		virar_para(olhar))
+	return total
+
+## Debruça na mesa com o taco (true) ou fica em pé (false).
+func mirar(on: bool) -> void:
+	_aiming = on
+
+## A tacada: puxa o braço e solta.
+func tacar() -> void:
+	var tw := create_tween()
+	tw.tween_property(self, "_stroke", -0.35, 0.18).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "_stroke", 0.3, 0.07)
+	tw.tween_interval(0.35)
+	tw.tween_property(self, "_stroke", 0.0, 0.3)
+	tw.tween_callback(mirar.bind(false))
+
+func andando() -> bool:
+	return _walking
 
 ## Liga a vigia (vez do jogador: ele olha e se distrai) ou desliga (vez dele: só olha a mesa).
 func vigiar(on: bool) -> void:
@@ -153,10 +224,35 @@ func _animate(delta: float) -> void:
 	if _alarm > 0.0:
 		arm = 1.4 # apontando para você
 	var k := clampf(delta * 8.0, 0.0, 1.0)
+	var arm_l := 0.0
+	var swing := 0.0
+	if _walking:
+		_step += delta * passo * 7.0
+		swing = sin(_step)
+		arm = 0.0
+		arm_l = 0.0
+	if _aiming:
+		head_yaw = 0.0
+		head_pitch = 0.35 # olhando a branca
+		arm = 0.62 - _stroke # braço do taco (a tacada puxa e solta)
+		arm_l = 0.75 # mão da ponte, apoiada na mesa
 	_head.rotation.y = lerpf(_head.rotation.y, head_yaw, k)
 	_head.rotation.x = lerpf(_head.rotation.x, head_pitch, k)
-	_arm.rotation.x = lerpf(_arm.rotation.x, -arm * 1.9, k)
-	scale = Vector3(1.0, 1.0 + sin(_time * 2.2) * 0.012, 1.0) * altura # respirando
+	_arm.rotation.x = lerpf(_arm.rotation.x, -arm * 1.9 - swing * 0.5, k)
+	_arm_l.rotation.x = lerpf(_arm_l.rotation.x, -arm_l * 1.9 + swing * 0.5, k)
+	# Passada: as pernas balançam em volta do lugar delas (perna e sapato do mesmo lado juntos).
+	for side in [["Perna", "Sapato", 1.0], ["Perna2", "Sapato2", -1.0]]:
+		var leg := get_node_or_null(side[0]) as Node3D
+		var shoe := get_node_or_null(side[1]) as Node3D
+		if leg and shoe and _rest.has(side[0]):
+			leg.rotation.x = lerpf(leg.rotation.x, swing * side[2] * 0.4, k)
+			shoe.position.z = lerpf(shoe.position.z, _rest[side[1]].z - swing * side[2] * 0.16, k)
+			shoe.position.y = _rest[side[1]].y + maxf(0.0, -swing * side[2]) * 0.05
+	_lean = lerpf(_lean, debrucar if _aiming else 0.0, clampf(delta * 5.0, 0.0, 1.0))
+	rotation.y = lerp_angle(rotation.y, _yaw, clampf(delta * 10.0, 0.0, 1.0))
+	rotation.x = _lean # debruça a partir dos pés
+	var bob := absf(sin(_step)) * 0.03 if _walking else 0.0
+	scale = Vector3(1.0, 1.0 + sin(_time * 2.2) * 0.012 + bob, 1.0) * altura # respirando
 
 ## Aplica as cores e liga/desliga os acessórios (grupos e nomes da cena base).
 func _paint() -> void:

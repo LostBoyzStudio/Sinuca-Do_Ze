@@ -106,6 +106,10 @@ O efeito é programado pelo `id`, então um id novo precisa de código (`run.gd`
 **Personagens** — `cenas/personagens/personagem.tscn` é a base. Para um personagem novo,
 use **Nova Cena Herdada** a partir dela e ajuste no inspetor:
 - visual: pele, roupa, chapéu, bigode, óculos, barriga;
-- atenção: quanto tempo olha, quanto se distrai e o `aviso` (tempo virando a cabeça; menor = mais esperto).
+- atenção: quanto tempo olha, quanto se distrai e o `aviso` (tempo virando a cabeça; menor = mais esperto);
+- jogando: `passo` (velocidade andando em volta da mesa) e `debrucar` (quanto ele se inclina para tacar).
+
+Na vez do bot é o personagem quem joga: anda pela beira da mesa até atrás da branca, se debruça,
+pensa um pouco e taca; depois volta para o `LugarDoAdversario`.
 
 Depois escolha o personagem no campo `personagem` do andar. O adversário do clássico é o `boneco.tscn`.

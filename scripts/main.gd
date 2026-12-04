@@ -507,6 +507,7 @@ func _begin_table() -> void:
 	view.build_balls(table)
 	view.sfx.play("rack", 0.8)
 	cheat = Cheat.new()
+	view.spectating = false
 
 func _next_turn() -> void:
 	hud.close()
@@ -524,6 +525,8 @@ func _next_turn() -> void:
 		view.announce("DE CASTIGO!", Color("ef233c"))
 	if rules and rules.turn == me:
 		cheat.new_turn()
+		view.spectating = false
+		view.rival_go_home()
 	if view.rival: # na sua vez ele vigia (e se distrai); na dele, só olha a mesa
 		view.rival.vigiar(rules != null and rules.turn == me)
 	if mode == Mode.RUN: # praia: o vento muda a cada vez; setas no pano mostram vento + ladeira
@@ -595,20 +598,33 @@ func _wait(seconds: float) -> bool:
 		await get_tree().process_frame
 	return current == match_id
 
+## Vez do bot: o personagem dele anda até atrás da branca, se debruça, pensa e taca.
+## Os tempos são de propósito: dá para ver o que ele vai fazer (e torcer contra).
 func _bot_turn() -> void:
 	state = State.BOT
 	view.hide_aim()
-	if not await _wait(0.8):
+	if not await _wait(0.7):
 		return
 	var choices := rules.legal_targets(table.balls, rules.turn)
 	if rules.ball_in_hand:
 		_bot_place(choices)
 		view.sync(table, 0.0)
 	var shot := Bot.choose(table, choices, level)
-	view.show_aim(table, shot.dir, shot.power, 0)
-	if not await _wait(0.9):
+	var walk := view.rival_go_shoot(table.ball(0).pos, shot.dir)
+	if not await _wait(walk + 0.3):
 		return
+	if view.rival:
+		view.rival.mirar(true)
+	view.show_aim(table, shot.dir, shot.power, 0)
+	if not await _wait(randf_range(1.3, 2.1)): # pensando na tacada
+		return
+	if view.rival:
+		view.rival.tacar()
+		if not await _wait(0.18): # o braço puxa antes de soltar
+			return
 	_fire(shot.dir, shot.power, Vector2.ZERO)
+	if await _wait(0.8) and state == State.ROLLING:
+		view.rival_go_home() # volta para o lugar enquanto as bolas rolam
 
 ## Coloca a branca alinhada atrás de uma bola alvo, na direção de uma caçapa.
 func _bot_place(choices: Array) -> void:
@@ -798,6 +814,7 @@ func _after_shot() -> void:
 	_next_turn()
 
 func _match_over() -> void:
+	view.rival_go_home()
 	view.sfx.play("cue_down", 0.8)
 	var won := rules.winner == me
 	match mode:

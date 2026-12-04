@@ -49,6 +49,10 @@ var _drunk := 0.0 ## 0 sóbrio .. 1 "modo impossível": balança a câmera, borr
 var _vignette: ShaderMaterial
 var worlds: Worlds ## Cenários do roguelite (praia, arraial, lua).
 var rival: Node3D ## Adversário em pé ao lado da mesa (cenas/personagens/*.tscn), ou null.
+var spectating := false ## Vez do adversário: câmera do outro lado da mesa, olhando ele jogar.
+var _spectate_from := Vector2.ZERO ## Onde ele vai tacar (a câmera fica do lado oposto).
+## Retângulo em volta da mesa por onde o adversário anda (fora da madeira, com folga para a barriga).
+const WALK := Vector2(Table.HALF_W + 0.36, Table.HALF_H + 0.36)
 var _felt: MeshInstance3D
 var _cushions: Array[MeshInstance3D] = []
 var _woods: Array[MeshInstance3D] = []
@@ -349,8 +353,102 @@ func set_rival(scene: PackedScene) -> Node3D:
 func _place_rival() -> void:
 	if rival == null:
 		return
+	rival.andar(PackedVector3Array(), to_global(Vector3.ZERO)) # para qualquer caminhada no meio
 	rival.global_position = worlds.rival_spot()
-	rival.look_at(Vector3(0, rival.global_position.y, 0), Vector3.UP, true) # true: a frente do personagem é o +Z
+	rival.virar_para(to_global(Vector3.ZERO), true)
+
+## Vez do adversário: ele anda em volta da mesa até atrás da branca, de frente para a tacada.
+## Devolve quantos segundos leva para chegar (0 sem adversário).
+func rival_go_shoot(from: Vector2, dir: Vector2) -> float:
+	var stand := _stand_point(from, dir)
+	_spectate_from = stand
+	spectating = true
+	if rival == null:
+		return 0.0
+	var at := _on_floor(rival.global_position)
+	return rival.andar(_path(_route(at, stand)), to_global(Vector3(from.x, 0, from.y)))
+
+## Volta para o lugar dele (o marcador do cenário).
+func rival_go_home() -> void:
+	if rival == null or worlds == null:
+		return
+	var home := worlds.rival_spot()
+	var at := _on_floor(rival.global_position)
+	var spot := _on_floor(home)
+	if at.distance_to(spot) < 0.05:
+		return
+	var points := _path(_route(at, spot))
+	points.append(home)
+	rival.andar(points, to_global(Vector3.ZERO))
+
+## Ponto em volta da mesa atrás da branca, na linha da tacada.
+func _stand_point(from: Vector2, dir: Vector2) -> Vector2:
+	var d := -dir.normalized()
+	var t := INF
+	if absf(d.x) > 0.0001:
+		t = minf(t, (signf(d.x) * WALK.x - from.x) / d.x)
+	if absf(d.y) > 0.0001:
+		t = minf(t, (signf(d.y) * WALK.y - from.y) / d.y)
+	return from + d * t
+
+## Caminho pela beira do retângulo WALK (sem atravessar a mesa), pelo lado mais curto.
+func _route(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var qa := _snap(a)
+	var qb := _snap(b)
+	var w := WALK.x
+	var h := WALK.y
+	var total := 4.0 * (w + h)
+	var sa := _perimeter(qa)
+	var forward := fposmod(_perimeter(qb) - sa, total)
+	var sense := 1.0 if forward <= total * 0.5 else -1.0
+	var dist := forward if sense > 0.0 else total - forward
+	var corners := {0.0: Vector2(w, h), 2.0 * w: Vector2(-w, h), 2.0 * w + 2.0 * h: Vector2(-w, -h), 4.0 * w + 2.0 * h: Vector2(w, -h)}
+	var ahead := [] # [distância, canto]
+	for s in corners:
+		var k := fposmod((s - sa) * sense, total)
+		if k > 0.001 and k < dist - 0.001:
+			ahead.append([k, corners[s]])
+	ahead.sort_custom(func(x, y): return x[0] < y[0])
+	var points := PackedVector2Array([qa])
+	for c in ahead:
+		points.append(c[1])
+	points.append(qb)
+	return points
+
+## Ponto mais perto na beira do retângulo WALK.
+func _snap(p: Vector2) -> Vector2:
+	var q := Vector2(clampf(p.x, -WALK.x, WALK.x), clampf(p.y, -WALK.y, WALK.y))
+	if absf(q.x) < WALK.x and absf(q.y) < WALK.y: # dentro: empurra para a beira mais perto
+		if WALK.x - absf(q.x) < WALK.y - absf(q.y):
+			q.x = WALK.x * (1.0 if q.x >= 0.0 else -1.0)
+		else:
+			q.y = WALK.y * (1.0 if q.y >= 0.0 else -1.0)
+	return q
+
+## Distância andada pela beira, a partir do canto (+x, +z), no sentido anti-horário visto de cima.
+func _perimeter(q: Vector2) -> float:
+	var w := WALK.x
+	var h := WALK.y
+	if absf(q.y - h) < 0.001:
+		return w - q.x
+	if absf(q.x + w) < 0.001:
+		return 2.0 * w + (h - q.y)
+	if absf(q.y + h) < 0.001:
+		return 2.0 * w + 2.0 * h + (q.x + w)
+	return 4.0 * w + 2.0 * h + (q.y + h)
+
+## Pontos da mesa (x, z) no chão onde o adversário pisa (globais).
+func _path(points: PackedVector2Array) -> PackedVector3Array:
+	var y := worlds.rival_spot().y if worlds else Worlds.FLOOR_Y
+	var out := PackedVector3Array()
+	for p in points:
+		var g := to_global(Vector3(p.x, 0, p.y))
+		out.append(Vector3(g.x, y, g.z))
+	return out
+
+func _on_floor(g: Vector3) -> Vector2:
+	var l := to_local(g)
+	return Vector2(l.x, l.z)
 
 ## Setas no pano mostrando para onde vento + ladeira puxam as bolas (zero = some).
 ## O tamanho e a opacidade crescem com a força; elas deslizam no sentido do puxão.
@@ -461,6 +559,12 @@ func _camera_target(delta: float) -> Transform3D:
 		eye = Vector3(cos(_orbit_angle) * 2.7, 1.1, sin(_orbit_angle) * 2.1)
 		look = Vector3(0, -0.05, 0)
 		_fov = 55.0
+	elif spectating and not placing:
+		# Do outro lado da mesa, olhando o adversário de frente enquanto ele mira e taca.
+		var opposite := -_spectate_from.normalized()
+		eye = Vector3(opposite.x * 2.1, 1.25, opposite.y * 1.7)
+		look = Vector3(_spectate_from.x * 0.35, 0.05, _spectate_from.y * 0.35)
+		_fov = 52.0
 	elif placing or cam_mode != Cam.FIRST:
 		# Luminária e bandeirinhas (camada 2) sumiriam na frente da mesa vista de cima.
 		camera.cull_mask = all_layers & ~(1 << (Bar.CEILING_LAYER - 1))
