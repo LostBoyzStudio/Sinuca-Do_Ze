@@ -75,8 +75,8 @@ enum Distracao { CELULAR, CERVEJA, TV }
 @export_group("Jogando")
 ## Velocidade andando em volta da mesa (metros por segundo).
 @export_range(0.5, 3.0, 0.1) var passo := 1.4
-## Quanto ele se debruça na mesa para tacar (radianos).
-@export_range(0.0, 0.8, 0.05) var debrucar := 0.45
+## Quanto ele se debruça na mesa para tacar (radianos, dobrando no quadril).
+@export_range(0.0, 1.0, 0.05) var debrucar := 0.6
 
 var estado := Olhar.MESA
 var _watching := false ## É a vez do jogador (o adversário fica de olho e se distrai).
@@ -92,9 +92,10 @@ var _stroke := 0.0 ## Braço da tacada: puxa para trás e solta.
 var _route: Tween
 var _rest := {} ## Posições originais das pernas e sapatos (a passada mexe em volta delas).
 
-@onready var _head: Node3D = $Cabeca
-@onready var _arm: Node3D = $BracoDireito
-@onready var _arm_l: Node3D = $BracoEsquerdo
+@onready var _hip: Node3D = $Tronco ## Quadril: é aqui que ele dobra para tacar.
+@onready var _head: Node3D = $Tronco/Cabeca
+@onready var _arm: Node3D = $Tronco/BracoDireito
+@onready var _arm_l: Node3D = $Tronco/BracoEsquerdo
 @onready var _shout: Label3D = $Flagra
 
 func _ready() -> void:
@@ -154,6 +155,17 @@ func tacar() -> void:
 
 func andando() -> bool:
 	return _walking
+
+## Até onde a frente do corpo (a barriga) vai, a partir dos pés, quando ele está debruçado.
+## O jogo usa isso para ele parar longe o bastante da mesa e a barriga não entrar na madeira.
+func frente() -> float:
+	var belly := get_node_or_null("Tronco/Barriga") as Node3D
+	if belly == null:
+		return 0.35
+	var p := belly.position # em relação ao quadril
+	var z := p.z * cos(debrucar) + p.y * sin(debrucar)
+	var radius := 0.24 * belly.scale.z
+	return (z + radius) * altura
 
 ## Liga a vigia (vez do jogador: ele olha e se distrai) ou desliga (vez dele: só olha a mesa).
 func vigiar(on: bool) -> void:
@@ -250,7 +262,7 @@ func _animate(delta: float) -> void:
 			shoe.position.y = _rest[side[1]].y + maxf(0.0, -swing * side[2]) * 0.05
 	_lean = lerpf(_lean, debrucar if _aiming else 0.0, clampf(delta * 5.0, 0.0, 1.0))
 	rotation.y = lerp_angle(rotation.y, _yaw, clampf(delta * 10.0, 0.0, 1.0))
-	rotation.x = _lean # debruça a partir dos pés
+	_hip.rotation.x = _lean # dobra no quadril (os pés ficam no chão)
 	var bob := absf(sin(_step)) * 0.03 if _walking else 0.0
 	scale = Vector3(1.0, 1.0 + sin(_time * 2.2) * 0.012 + bob, 1.0) * altura # respirando
 
@@ -265,14 +277,14 @@ func _paint() -> void:
 				(node.material_override as StandardMaterial3D).albedo_color = color
 	var hats := {Chapeu.BONE: "Bone", Chapeu.PALHA: "Palha", Chapeu.COROA: "Coroa", Chapeu.CARTOLA: "Cartola"}
 	for hat in hats.values():
-		var node := get_node_or_null("Cabeca/Chapeus/" + hat) as Node3D
+		var node := get_node_or_null("Tronco/Cabeca/Chapeus/" + hat) as Node3D
 		if node:
 			node.visible = hats.get(chapeu, "") == hat
-	_show("Cabeca/Bigode", bigode)
-	_show("Cabeca/Oculos", oculos)
-	_show("BracoDireito/Mao/Celular", distracao == Distracao.CELULAR)
-	_show("BracoDireito/Mao/Copo", distracao == Distracao.CERVEJA)
-	var belly := get_node_or_null("Barriga") as Node3D
+	_show("Tronco/Cabeca/Bigode", bigode)
+	_show("Tronco/Cabeca/Oculos", oculos)
+	_show("Tronco/BracoDireito/Mao/Celular", distracao == Distracao.CELULAR)
+	_show("Tronco/BracoDireito/Mao/Copo", distracao == Distracao.CERVEJA)
+	var belly := get_node_or_null("Tronco/Barriga") as Node3D
 	if belly:
 		belly.scale = Vector3(barriga, 1.0, barriga)
 	if not Engine.is_editor_hint():

@@ -10,7 +10,7 @@ albedo_color = Color(0.11372549, 0.0627451, 0.1254902, 1)
 grow = true
 grow_amount = 0.01
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qvxmn"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gyi7d"]
 resource_local_to_scene = true
 next_pass = SubResource("StandardMaterial3D_tnymo")
 diffuse_mode = 3
@@ -58,7 +58,7 @@ size = Vector3(0.13, 0.08, 0.24)
 [sub_resource type="BoxMesh" id="BoxMesh_7hk5w"]
 size = Vector3(0.146, 0.096, 0.25599998)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jq636"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jmvkn"]
 resource_local_to_scene = true
 next_pass = SubResource("StandardMaterial3D_tnymo")
 diffuse_mode = 3
@@ -86,7 +86,7 @@ bottom_radius = 0.065
 height = 0.55
 radial_segments = 20
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ap0wa"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qvxmn"]
 resource_local_to_scene = true
 next_pass = SubResource("StandardMaterial3D_tnymo")
 diffuse_mode = 3
@@ -234,7 +234,7 @@ height = 0.04
 radial_segments = 8
 rings = 4
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_623g7"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sl5no"]
 resource_local_to_scene = true
 next_pass = SubResource("StandardMaterial3D_tnymo")
 diffuse_mode = 3
@@ -268,7 +268,7 @@ radial_segments = 12
 [sub_resource type="BoxMesh" id="BoxMesh_ov3im"]
 size = Vector3(0.04, 0.012, 0.012)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s3ltv"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ims1f"]
 resource_local_to_scene = true
 next_pass = SubResource("StandardMaterial3D_tnymo")
 diffuse_mode = 3
@@ -424,7 +424,7 @@ script = ExtResource("1_gyi7d")
 
 [node name="Perna" type="MeshInstance3D" parent="." unique_id=1637686520 groups=["calca"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 0.46, 0)
-material_override = SubResource("StandardMaterial3D_qvxmn")
+material_override = SubResource("StandardMaterial3D_gyi7d")
 mesh = SubResource("CylinderMesh_sl5no")
 
 [node name="Sapato" type="MeshInstance3D" parent="." unique_id=1964466279]
@@ -439,7 +439,7 @@ mesh = SubResource("BoxMesh_dr7d1")
 
 [node name="Perna2" type="MeshInstance3D" parent="." unique_id=1613415729 groups=["calca"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 0.46, 0)
-material_override = SubResource("StandardMaterial3D_qvxmn")
+material_override = SubResource("StandardMaterial3D_gyi7d")
 mesh = SubResource("CylinderMesh_aee7k")
 
 [node name="Sapato2" type="MeshInstance3D" parent="." unique_id=1163231403]
@@ -452,226 +452,229 @@ material_override = SubResource("StandardMaterial3D_l3tak")
 cast_shadow = 0
 mesh = SubResource("BoxMesh_7hk5w")
 
-[node name="Corpo" type="MeshInstance3D" parent="." unique_id=575162892 groups=["camisa"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.17, 0)
-material_override = SubResource("StandardMaterial3D_jq636")
+[node name="Tronco" type="Node3D" parent="." unique_id=2044204638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
+
+[node name="Corpo" type="MeshInstance3D" parent="Tronco" unique_id=575162892 groups=["camisa"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28999996, 0)
+material_override = SubResource("StandardMaterial3D_jmvkn")
 mesh = SubResource("CylinderMesh_nyuqo")
 
-[node name="Barriga" type="MeshInstance3D" parent="." unique_id=15182060 groups=["camisa"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 0.05)
-material_override = SubResource("StandardMaterial3D_jq636")
+[node name="Barriga" type="MeshInstance3D" parent="Tronco" unique_id=15182060 groups=["camisa"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13999999, 0.05)
+material_override = SubResource("StandardMaterial3D_jmvkn")
 mesh = SubResource("SphereMesh_y37xf")
 
-[node name="BracoEsquerdo" type="Node3D" parent="." unique_id=27114768]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28, 1.4, 0)
+[node name="BracoEsquerdo" type="Node3D" parent="Tronco" unique_id=27114768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28, 0.52, 0)
 
-[node name="Braco" type="MeshInstance3D" parent="BracoEsquerdo" unique_id=1304835456 groups=["camisa"]]
+[node name="Braco" type="MeshInstance3D" parent="Tronco/BracoEsquerdo" unique_id=1304835456 groups=["camisa"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.27, 0)
-material_override = SubResource("StandardMaterial3D_jq636")
+material_override = SubResource("StandardMaterial3D_jmvkn")
 mesh = SubResource("CylinderMesh_j33kr")
 
-[node name="MaoPele" type="MeshInstance3D" parent="BracoEsquerdo" unique_id=1684052013 groups=["pele"]]
+[node name="MaoPele" type="MeshInstance3D" parent="Tronco/BracoEsquerdo" unique_id=1684052013 groups=["pele"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.58, 0)
-material_override = SubResource("StandardMaterial3D_ap0wa")
+material_override = SubResource("StandardMaterial3D_qvxmn")
 mesh = SubResource("SphereMesh_4273f")
 
-[node name="BracoDireito" type="Node3D" parent="." unique_id=575738114]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 1.4, 0)
+[node name="BracoDireito" type="Node3D" parent="Tronco" unique_id=575738114]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 0.52, 0)
 
-[node name="Braco" type="MeshInstance3D" parent="BracoDireito" unique_id=1210876024 groups=["camisa"]]
+[node name="Braco" type="MeshInstance3D" parent="Tronco/BracoDireito" unique_id=1210876024 groups=["camisa"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.27, 0)
-material_override = SubResource("StandardMaterial3D_jq636")
+material_override = SubResource("StandardMaterial3D_jmvkn")
 mesh = SubResource("CylinderMesh_dh7cd")
 
-[node name="MaoPele" type="MeshInstance3D" parent="BracoDireito" unique_id=1314596021 groups=["pele"]]
+[node name="MaoPele" type="MeshInstance3D" parent="Tronco/BracoDireito" unique_id=1314596021 groups=["pele"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.58, 0)
-material_override = SubResource("StandardMaterial3D_ap0wa")
+material_override = SubResource("StandardMaterial3D_qvxmn")
 mesh = SubResource("SphereMesh_0c5gv")
 
-[node name="Mao" type="Node3D" parent="BracoDireito" unique_id=185852796]
+[node name="Mao" type="Node3D" parent="Tronco/BracoDireito" unique_id=185852796]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0.06)
 
-[node name="Celular" type="MeshInstance3D" parent="BracoDireito/Mao" unique_id=101353884]
+[node name="Celular" type="MeshInstance3D" parent="Tronco/BracoDireito/Mao" unique_id=101353884]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.03)
 material_override = SubResource("StandardMaterial3D_e52vn")
 mesh = SubResource("BoxMesh_hivn8")
 
-[node name="Tela" type="MeshInstance3D" parent="BracoDireito/Mao/Celular" unique_id=626338639]
+[node name="Tela" type="MeshInstance3D" parent="Tronco/BracoDireito/Mao/Celular" unique_id=626338639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.01)
 material_override = SubResource("StandardMaterial3D_tkkr3")
 mesh = SubResource("BoxMesh_sj7ej")
 
-[node name="Copo" type="MeshInstance3D" parent="BracoDireito/Mao" unique_id=1238944229]
+[node name="Copo" type="MeshInstance3D" parent="Tronco/BracoDireito/Mao" unique_id=1238944229]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0.05)
 material_override = SubResource("StandardMaterial3D_o7an4")
 mesh = SubResource("CylinderMesh_5ec2s")
 
-[node name="Espuma" type="MeshInstance3D" parent="BracoDireito/Mao/Copo" unique_id=448074156]
+[node name="Espuma" type="MeshInstance3D" parent="Tronco/BracoDireito/Mao/Copo" unique_id=448074156]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
 material_override = SubResource("StandardMaterial3D_wi30a")
 mesh = SubResource("CylinderMesh_i8iwy")
 
-[node name="Cabeca" type="Node3D" parent="." unique_id=610119514]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.52, 0)
+[node name="Cabeca" type="Node3D" parent="Tronco" unique_id=610119514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.64, 0)
 
-[node name="Pescoco" type="MeshInstance3D" parent="Cabeca" unique_id=1442853711 groups=["pele"]]
+[node name="Pescoco" type="MeshInstance3D" parent="Tronco/Cabeca" unique_id=1442853711 groups=["pele"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
-material_override = SubResource("StandardMaterial3D_ap0wa")
+material_override = SubResource("StandardMaterial3D_qvxmn")
 mesh = SubResource("CylinderMesh_86c62")
 
-[node name="Rosto" type="MeshInstance3D" parent="Cabeca" unique_id=1957257993 groups=["pele"]]
+[node name="Rosto" type="MeshInstance3D" parent="Tronco/Cabeca" unique_id=1957257993 groups=["pele"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
-material_override = SubResource("StandardMaterial3D_ap0wa")
+material_override = SubResource("StandardMaterial3D_qvxmn")
 mesh = SubResource("SphereMesh_n4tup")
 
-[node name="Nariz" type="MeshInstance3D" parent="Cabeca" unique_id=2118191456 groups=["pele"]]
+[node name="Nariz" type="MeshInstance3D" parent="Tronco/Cabeca" unique_id=2118191456 groups=["pele"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0.17)
-material_override = SubResource("StandardMaterial3D_ap0wa")
+material_override = SubResource("StandardMaterial3D_qvxmn")
 mesh = SubResource("SphereMesh_jm3du")
 
-[node name="Olho" type="MeshInstance3D" parent="Cabeca" unique_id=2122919049]
+[node name="Olho" type="MeshInstance3D" parent="Tronco/Cabeca" unique_id=2122919049]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.065, 0.2, 0.145)
 material_override = SubResource("StandardMaterial3D_ke7s1")
 mesh = SubResource("SphereMesh_rb762")
 
-[node name="Pupila" type="MeshInstance3D" parent="Cabeca/Olho" unique_id=1257423493]
+[node name="Pupila" type="MeshInstance3D" parent="Tronco/Cabeca/Olho" unique_id=1257423493]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.03)
 material_override = SubResource("StandardMaterial3D_5beio")
 mesh = SubResource("SphereMesh_aamkx")
 
-[node name="Olho2" type="MeshInstance3D" parent="Cabeca" unique_id=1762392376]
+[node name="Olho2" type="MeshInstance3D" parent="Tronco/Cabeca" unique_id=1762392376]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.065, 0.2, 0.145)
 material_override = SubResource("StandardMaterial3D_ke7s1")
 mesh = SubResource("SphereMesh_bjn2h")
 
-[node name="Pupila" type="MeshInstance3D" parent="Cabeca/Olho2" unique_id=1423107476]
+[node name="Pupila" type="MeshInstance3D" parent="Tronco/Cabeca/Olho2" unique_id=1423107476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.03)
 material_override = SubResource("StandardMaterial3D_5beio")
 mesh = SubResource("SphereMesh_mx26o")
 
-[node name="Cabelo" type="MeshInstance3D" parent="Cabeca" unique_id=64501141 groups=["cabelo"]]
+[node name="Cabelo" type="MeshInstance3D" parent="Tronco/Cabeca" unique_id=64501141 groups=["cabelo"]]
 transform = Transform3D(1, 0, 0, 0, 0.75, 0, 0, 0, 1, 0, 0.22, -0.025)
-material_override = SubResource("StandardMaterial3D_623g7")
+material_override = SubResource("StandardMaterial3D_sl5no")
 mesh = SubResource("SphereMesh_2iqoa")
 
-[node name="Bigode" type="MeshInstance3D" parent="Cabeca" unique_id=1032562408 groups=["cabelo"]]
+[node name="Bigode" type="MeshInstance3D" parent="Tronco/Cabeca" unique_id=1032562408 groups=["cabelo"]]
 transform = Transform3D(1, 0, 0, 0, 0.9950042, -0.09983342, 0, 0.09983342, 0.9950042, 0, 0.11, 0.165)
-material_override = SubResource("StandardMaterial3D_623g7")
+material_override = SubResource("StandardMaterial3D_sl5no")
 mesh = SubResource("BoxMesh_oi0o4")
 
-[node name="Oculos" type="Node3D" parent="Cabeca" unique_id=1718248671]
+[node name="Oculos" type="Node3D" parent="Tronco/Cabeca" unique_id=1718248671]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.18)
 
-[node name="Lente" type="MeshInstance3D" parent="Cabeca/Oculos" unique_id=761912697]
+[node name="Lente" type="MeshInstance3D" parent="Tronco/Cabeca/Oculos" unique_id=761912697]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, -0.065, 0, 0)
 material_override = SubResource("StandardMaterial3D_5beio")
 mesh = SubResource("CylinderMesh_6f8i8")
 
-[node name="Lente2" type="MeshInstance3D" parent="Cabeca/Oculos" unique_id=1717361183]
+[node name="Lente2" type="MeshInstance3D" parent="Tronco/Cabeca/Oculos" unique_id=1717361183]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.065, 0, 0)
 material_override = SubResource("StandardMaterial3D_5beio")
 mesh = SubResource("CylinderMesh_eq7h8")
 
-[node name="Ponte" type="MeshInstance3D" parent="Cabeca/Oculos" unique_id=1687246562]
+[node name="Ponte" type="MeshInstance3D" parent="Tronco/Cabeca/Oculos" unique_id=1687246562]
 material_override = SubResource("StandardMaterial3D_e52vn")
 mesh = SubResource("BoxMesh_ov3im")
 
-[node name="Chapeus" type="Node3D" parent="Cabeca" unique_id=1955835834]
+[node name="Chapeus" type="Node3D" parent="Tronco/Cabeca" unique_id=1955835834]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 
-[node name="Bone" type="Node3D" parent="Cabeca/Chapeus" unique_id=864551070]
+[node name="Bone" type="Node3D" parent="Tronco/Cabeca/Chapeus" unique_id=864551070]
 
-[node name="Copa" type="MeshInstance3D" parent="Cabeca/Chapeus/Bone" unique_id=996342821 groups=["chapeu"]]
-material_override = SubResource("StandardMaterial3D_s3ltv")
+[node name="Copa" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Bone" unique_id=996342821 groups=["chapeu"]]
+material_override = SubResource("StandardMaterial3D_ims1f")
 mesh = SubResource("CylinderMesh_14kvf")
 
-[node name="Aba" type="MeshInstance3D" parent="Cabeca/Chapeus/Bone" unique_id=577287924 groups=["chapeu"]]
+[node name="Aba" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Bone" unique_id=577287924 groups=["chapeu"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, 0.2)
-material_override = SubResource("StandardMaterial3D_s3ltv")
+material_override = SubResource("StandardMaterial3D_ims1f")
 mesh = SubResource("BoxMesh_dfr30")
 
-[node name="Palha" type="Node3D" parent="Cabeca/Chapeus" unique_id=426039075]
+[node name="Palha" type="Node3D" parent="Tronco/Cabeca/Chapeus" unique_id=426039075]
 
-[node name="Aba" type="MeshInstance3D" parent="Cabeca/Chapeus/Palha" unique_id=1265461647 groups=["chapeu"]]
+[node name="Aba" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Palha" unique_id=1265461647 groups=["chapeu"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
-material_override = SubResource("StandardMaterial3D_s3ltv")
+material_override = SubResource("StandardMaterial3D_ims1f")
 mesh = SubResource("CylinderMesh_spfxj")
 
-[node name="Copa" type="MeshInstance3D" parent="Cabeca/Chapeus/Palha" unique_id=832007806 groups=["chapeu"]]
+[node name="Copa" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Palha" unique_id=832007806 groups=["chapeu"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
-material_override = SubResource("StandardMaterial3D_s3ltv")
+material_override = SubResource("StandardMaterial3D_ims1f")
 mesh = SubResource("CylinderMesh_gyl40")
 
-[node name="Fita" type="MeshInstance3D" parent="Cabeca/Chapeus/Palha" unique_id=732269341]
+[node name="Fita" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Palha" unique_id=732269341]
 material_override = SubResource("StandardMaterial3D_d536u")
 mesh = SubResource("CylinderMesh_inkwo")
 
-[node name="Coroa" type="Node3D" parent="Cabeca/Chapeus" unique_id=419794186]
+[node name="Coroa" type="Node3D" parent="Tronco/Cabeca/Chapeus" unique_id=419794186]
 
-[node name="Aro" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa" unique_id=276309243]
+[node name="Aro" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa" unique_id=276309243]
 material_override = SubResource("StandardMaterial3D_j31k6")
 mesh = SubResource("CylinderMesh_comir")
 
-[node name="Ponta" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa" unique_id=1060944241]
+[node name="Ponta" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa" unique_id=1060944241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.11, 0)
 material_override = SubResource("StandardMaterial3D_e3tj8")
 mesh = SubResource("CylinderMesh_8468p")
 
-[node name="Joia" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa/Ponta" unique_id=2038529416]
+[node name="Joia" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa/Ponta" unique_id=2038529416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
 material_override = SubResource("StandardMaterial3D_d536u")
 mesh = SubResource("SphereMesh_425iu")
 
-[node name="Ponta2" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa" unique_id=473502016]
+[node name="Ponta2" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa" unique_id=473502016]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.043262377, 0.11, 0.13314791)
 material_override = SubResource("StandardMaterial3D_e3tj8")
 mesh = SubResource("CylinderMesh_n028x")
 
-[node name="Joia" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa/Ponta2" unique_id=624333502]
+[node name="Joia" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa/Ponta2" unique_id=624333502]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
 material_override = SubResource("StandardMaterial3D_d536u")
 mesh = SubResource("SphereMesh_703si")
 
-[node name="Ponta3" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa" unique_id=449987846]
+[node name="Ponta3" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa" unique_id=449987846]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11326238, 0.11, 0.082289934)
 material_override = SubResource("StandardMaterial3D_e3tj8")
 mesh = SubResource("CylinderMesh_lg760")
 
-[node name="Joia" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa/Ponta3" unique_id=972659440]
+[node name="Joia" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa/Ponta3" unique_id=972659440]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
 material_override = SubResource("StandardMaterial3D_d536u")
 mesh = SubResource("SphereMesh_gh50d")
 
-[node name="Ponta4" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa" unique_id=2044124172]
+[node name="Ponta4" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa" unique_id=2044124172]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11326238, 0.11, -0.082289934)
 material_override = SubResource("StandardMaterial3D_e3tj8")
 mesh = SubResource("CylinderMesh_tslqy")
 
-[node name="Joia" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa/Ponta4" unique_id=270290832]
+[node name="Joia" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa/Ponta4" unique_id=270290832]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
 material_override = SubResource("StandardMaterial3D_d536u")
 mesh = SubResource("SphereMesh_kt143")
 
-[node name="Ponta5" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa" unique_id=378441267]
+[node name="Ponta5" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa" unique_id=378441267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.043262377, 0.11, -0.13314791)
 material_override = SubResource("StandardMaterial3D_e3tj8")
 mesh = SubResource("CylinderMesh_7ag62")
 
-[node name="Joia" type="MeshInstance3D" parent="Cabeca/Chapeus/Coroa/Ponta5" unique_id=1942744685]
+[node name="Joia" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Coroa/Ponta5" unique_id=1942744685]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
 material_override = SubResource("StandardMaterial3D_d536u")
 mesh = SubResource("SphereMesh_4opwj")
 
-[node name="Cartola" type="Node3D" parent="Cabeca/Chapeus" unique_id=2097011062]
+[node name="Cartola" type="Node3D" parent="Tronco/Cabeca/Chapeus" unique_id=2097011062]
 
-[node name="Aba" type="MeshInstance3D" parent="Cabeca/Chapeus/Cartola" unique_id=1790298066 groups=["chapeu"]]
+[node name="Aba" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Cartola" unique_id=1790298066 groups=["chapeu"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
-material_override = SubResource("StandardMaterial3D_s3ltv")
+material_override = SubResource("StandardMaterial3D_ims1f")
 mesh = SubResource("CylinderMesh_l83q2")
 
-[node name="Copa" type="MeshInstance3D" parent="Cabeca/Chapeus/Cartola" unique_id=483201248 groups=["chapeu"]]
+[node name="Copa" type="MeshInstance3D" parent="Tronco/Cabeca/Chapeus/Cartola" unique_id=483201248 groups=["chapeu"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
-material_override = SubResource("StandardMaterial3D_s3ltv")
+material_override = SubResource("StandardMaterial3D_ims1f")
 mesh = SubResource("CylinderMesh_jc7qt")
 
 [node name="Flagra" type="Label3D" parent="." unique_id=325818356]

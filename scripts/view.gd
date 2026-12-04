@@ -51,8 +51,11 @@ var worlds: Worlds ## Cenários do roguelite (praia, arraial, lua).
 var rival: Node3D ## Adversário em pé ao lado da mesa (cenas/personagens/*.tscn), ou null.
 var spectating := false ## Vez do adversário: câmera do outro lado da mesa, olhando ele jogar.
 var _spectate_from := Vector2.ZERO ## Onde ele vai tacar (a câmera fica do lado oposto).
-## Retângulo em volta da mesa por onde o adversário anda (fora da madeira, com folga para a barriga).
-const WALK := Vector2(Table.HALF_W + 0.36, Table.HALF_H + 0.36)
+## Borda da madeira a partir do pano (a mesa é montada em _build_table).
+const RAIL_OUT := 0.15
+## Retângulo em volta da mesa por onde o adversário anda: fora da madeira, com folga para a barriga
+## dele (cada personagem tem a sua: rival.frente()).
+var _walk := Vector2(Table.HALF_W + 0.5, Table.HALF_H + 0.5)
 var _felt: MeshInstance3D
 var _cushions: Array[MeshInstance3D] = []
 var _woods: Array[MeshInstance3D] = []
@@ -360,6 +363,7 @@ func _place_rival() -> void:
 ## Vez do adversário: ele anda em volta da mesa até atrás da branca, de frente para a tacada.
 ## Devolve quantos segundos leva para chegar (0 sem adversário).
 func rival_go_shoot(from: Vector2, dir: Vector2) -> float:
+	_fit_walk()
 	var stand := _stand_point(from, dir)
 	_spectate_from = stand
 	spectating = true
@@ -372,6 +376,7 @@ func rival_go_shoot(from: Vector2, dir: Vector2) -> float:
 func rival_go_home() -> void:
 	if rival == null or worlds == null:
 		return
+	_fit_walk()
 	var home := worlds.rival_spot()
 	var at := _on_floor(rival.global_position)
 	var spot := _on_floor(home)
@@ -381,22 +386,27 @@ func rival_go_home() -> void:
 	points.append(home)
 	rival.andar(points, to_global(Vector3.ZERO))
 
+## O caminho em volta da mesa fica a "barriga + 3 cm" da madeira.
+func _fit_walk() -> void:
+	var gap: float = RAIL_OUT + (rival.frente() if rival else 0.35) + 0.03
+	_walk = Vector2(Table.HALF_W + gap, Table.HALF_H + gap)
+
 ## Ponto em volta da mesa atrás da branca, na linha da tacada.
 func _stand_point(from: Vector2, dir: Vector2) -> Vector2:
 	var d := -dir.normalized()
 	var t := INF
 	if absf(d.x) > 0.0001:
-		t = minf(t, (signf(d.x) * WALK.x - from.x) / d.x)
+		t = minf(t, (signf(d.x) * _walk.x - from.x) / d.x)
 	if absf(d.y) > 0.0001:
-		t = minf(t, (signf(d.y) * WALK.y - from.y) / d.y)
+		t = minf(t, (signf(d.y) * _walk.y - from.y) / d.y)
 	return from + d * t
 
-## Caminho pela beira do retângulo WALK (sem atravessar a mesa), pelo lado mais curto.
+## Caminho pela beira do retângulo _walk (sem atravessar a mesa), pelo lado mais curto.
 func _route(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var qa := _snap(a)
 	var qb := _snap(b)
-	var w := WALK.x
-	var h := WALK.y
+	var w := _walk.x
+	var h := _walk.y
 	var total := 4.0 * (w + h)
 	var sa := _perimeter(qa)
 	var forward := fposmod(_perimeter(qb) - sa, total)
@@ -415,20 +425,20 @@ func _route(a: Vector2, b: Vector2) -> PackedVector2Array:
 	points.append(qb)
 	return points
 
-## Ponto mais perto na beira do retângulo WALK.
+## Ponto mais perto na beira do retângulo _walk.
 func _snap(p: Vector2) -> Vector2:
-	var q := Vector2(clampf(p.x, -WALK.x, WALK.x), clampf(p.y, -WALK.y, WALK.y))
-	if absf(q.x) < WALK.x and absf(q.y) < WALK.y: # dentro: empurra para a beira mais perto
-		if WALK.x - absf(q.x) < WALK.y - absf(q.y):
-			q.x = WALK.x * (1.0 if q.x >= 0.0 else -1.0)
+	var q := Vector2(clampf(p.x, -_walk.x, _walk.x), clampf(p.y, -_walk.y, _walk.y))
+	if absf(q.x) < _walk.x and absf(q.y) < _walk.y: # dentro: empurra para a beira mais perto
+		if _walk.x - absf(q.x) < _walk.y - absf(q.y):
+			q.x = _walk.x * (1.0 if q.x >= 0.0 else -1.0)
 		else:
-			q.y = WALK.y * (1.0 if q.y >= 0.0 else -1.0)
+			q.y = _walk.y * (1.0 if q.y >= 0.0 else -1.0)
 	return q
 
 ## Distância andada pela beira, a partir do canto (+x, +z), no sentido anti-horário visto de cima.
 func _perimeter(q: Vector2) -> float:
-	var w := WALK.x
-	var h := WALK.y
+	var w := _walk.x
+	var h := _walk.y
 	if absf(q.y - h) < 0.001:
 		return w - q.x
 	if absf(q.x + w) < 0.001:
