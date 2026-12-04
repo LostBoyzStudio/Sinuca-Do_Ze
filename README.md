@@ -35,7 +35,9 @@ Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e t
 | `sfx.gd` | Trechos das gravações de `fx/` (tacada, choque, caçapa, triângulo, giz) + sons sintetizados |
 | `fx.gd` | Efeitos especiais do roguelite: brilhos, ondas de choque, textos de impacto, confete |
 | `main.gd` | Estados, modos (clássico, roguelite, rede), menus, pausa e entrada |
-| `hud.gd` | Interface: status, janelas de menu e controles da partida |
+| `hud.gd` | Interface: status, controles da partida e as duas camadas de menu (tela cheia `page()` e janela `popup()`/`dialog()`) |
+| `menus.gd` | Telas: tela inicial (modos + dock), Clássico, Rei da Mesa, Multijogador, Oficina, Loja de tacos, Opções, Radiola e perks. Só layout: recebe dados e ações do `main.gd` |
+| `ui_kit.gd` | Kit visual: cores, fonte de letreiro, botões, cartões, fichas e ícones desenhados em código |
 | `widgets.gd` | Controles de toque: barra de força (puxar e soltar), bola de efeito, roda de ajuste fino |
 | `net.gd` | Multijogador sem servidor: salas na mesma Wi-Fi (broadcast) e código de sala pela internet (UPnP) |
 | `economy.gd` | Carteira: dinheiro, apostas, cerveja, bebedeira e tacos comprados |

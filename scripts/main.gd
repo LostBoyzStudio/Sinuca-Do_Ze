@@ -13,6 +13,8 @@ const Net := preload("res://scripts/net.gd")
 const Economy := preload("res://scripts/economy.gd")
 const Pad := preload("res://scripts/pad.gd")
 const Skins := preload("res://scripts/skins.gd")
+const Kit := preload("res://scripts/ui_kit.gd")
+const Menus := preload("res://scripts/menus.gd")
 const BOT_NAMES := ["fácil", "médio", "difícil"]
 const CLASSIC_RACK := [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15]
 
@@ -26,6 +28,9 @@ var run := Run.new()
 var wallet := Economy.new()
 var bet := 0 ## Dinheiro em jogo na partida atual (0 = modo livre).
 var _bet_choice := 10
+var _betting := true ## Clássico: valendo dinheiro (true) ou modo livre.
+var _skin_sel := "" ## Taco selecionado na loja ("" = o equipado).
+var _skin_note := "" ## Aviso da loja (comprou, falta dinheiro...).
 var _wobble := 0.0
 var pad: Pad
 var _pad_peak := 0.0 ## Força máxima do R2 nesta puxada (soltar taca com ela).
@@ -94,7 +99,10 @@ func _ready() -> void:
 	add_child(layer)
 	hud = Hud.new()
 	layer.add_child(hud)
+	view.cam_mode = int(run.meta.get("cam", view.cam_mode)) % View.CAM_NAMES.size()
 	hud.cam_button.text = View.CAM_NAMES[view.cam_mode]
+	if bool(run.meta.get("fullscreen", false)) and not OS.has_feature("mobile"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	hud.shot.connect(_shoot)
 	hud.power_changed.connect(func(p):
 		power = p
@@ -111,6 +119,9 @@ func _ready() -> void:
 	show_title()
 
 # ---------- Menus ----------
+# O main só junta os dados e as ações; quem desenha cada tela é o menus.gd.
+# Mapa: tela inicial (modos + dock) -> Clássico / Rei da Mesa / Multijogador / Tacos / Oficina /
+# Opções / Radiola / Bar do Zé (sentado; mirar na mesa volta pra tela inicial).
 
 ## Prepara a tela para um menu: câmera passeando, controles de partida escondidos.
 func _menu_mode() -> void:
@@ -123,21 +134,38 @@ func _menu_mode() -> void:
 	hud.show_match(false)
 	hud.info.text = ""
 
-func _menu(title: String, options: Array) -> void:
+func _menu(title: String, options: Array, accent := Kit.RED) -> void:
 	_menu_mode()
-	hud.dialog(title, options)
+	hud.dialog(title, options, accent)
 
+## Fichas do canto da tela.
+func _pocket() -> Dictionary:
+	return {"money": wallet.money, "beers": wallet.beers, "chalk": int(run.meta.chalk)}
+
+## Tela inicial: modos de jogo em cartões e o dock (bar, tacos, oficina, radiola, opções, sair).
 func show_title() -> void:
 	_leave_online()
+	view.preview_skin("")
 	view.seated = false
 	view.set_mood(0)
-	_menu("SINUCA DO ZÉ\nSinuca de buteco", [
-		["Jogar", show_menu],
-		["Multijogador", show_multiplayer],
-		["Opções", show_options.bind(show_title)],
-		["Sair", get_tree().quit],
+	_menu_mode()
+	Menus.title(hud, _pocket(), {
+		"classic": show_bots,
+		"run": show_run,
+		"net": show_multiplayer,
+		"bar": show_menu,
+		"skins": show_skins,
+		"shop": show_shop.bind(show_title),
+		"radio": show_radiola.bind(show_title),
+		"options": show_options.bind(show_title),
+		"quit": _confirm_quit,
+	})
+
+func _confirm_quit() -> void:
+	_menu("JÁ VAI, PARCEIRO?\nO Zé guarda sua mesa.", [
+		["Fico mais um pouco", show_title],
+		["Sair do jogo", get_tree().quit, Kit.RED],
 	])
-	hud.info.text = _pocket_text()
 
 ## Sentado no bar; a mira escolhe o que fazer (mesa = modos, radiola = música, garrafa = beber).
 func show_menu() -> void:
@@ -154,18 +182,18 @@ func show_menu() -> void:
 func _on_lobby_pick(id: String) -> void:
 	match id:
 		"mesa":
-			show_modes()
+			show_title()
 		"radiola":
-			show_radiola()
+			show_radiola(show_menu)
 		"ze":
 			show_ze()
 
 ## Balcão do Zé: cerveja a R$ 10, sem fiado.
 func show_ze() -> void:
 	if wallet.money < Economy.BEER:
-		_menu("ZÉ: Tá liso, parceiro.\nA gelada é R$ %d e aqui não tem fiado." % Economy.BEER, [["Voltar pra mesa", show_menu]])
+		_menu("ZÉ: TÁ LISO, PARCEIRO\nA gelada é R$ %d e aqui não tem fiado." % Economy.BEER, [["Voltar pra mesa", show_menu]])
 		return
-	_menu("ZÉ: Vai uma gelada?\nR$ %d  •  Você tem R$ %d" % [Economy.BEER, wallet.money], [
+	_menu("ZÉ: VAI UMA GELADA?\nR$ %d  •  Você tem R$ %d" % [Economy.BEER, wallet.money], [
 		["Desce uma! (R$ %d)" % Economy.BEER, func():
 			wallet.buy_beer()
 			show_menu()
@@ -173,149 +201,200 @@ func show_ze() -> void:
 		["Agora não", show_menu],
 	])
 
-func show_modes() -> void:
-	_menu("BORA UMA SINUCA?", [
-		["Clássico contra o bot", show_bots],
-		["Roguelite: O Rei da Mesa", start_run],
-		["Multijogador", show_multiplayer],
-		["Oficina (melhorias permanentes)", show_shop],
-		["Loja de tacos (skins)", show_skins],
-		["Menu principal", show_title],
-		["Voltar pra mesa do bar", show_menu],
-	])
-
 func _pocket_text() -> String:
 	return "R$ %d  |  Cervejas: %d  |  Giz: %d" % [wallet.money, wallet.beers, int(run.meta.chalk)]
 
+## Clássico numa tela só: valendo ou livre, qual bot e quanto apostar.
 func show_bots() -> void:
-	_menu("CLÁSSICO - BOLA 8\nVocê tem R$ %d" % wallet.money, [
-		["Valendo dinheiro (ficha R$ %d)" % Economy.FEE, show_bet],
-		["Modo livre (de graça)", show_free],
-		["Voltar", show_modes],
-	])
-
-func show_free() -> void:
-	_menu("MODO LIVRE\nSem aposta, só pela honra", [
-		["Bot fácil", start_classic.bind(0)],
-		["Bot médio", start_classic.bind(1)],
-		["Bot difícil", start_classic.bind(2)],
-		["Voltar", show_bots],
-	])
-
-## Mesa de apostas: valor no meio, -5/+5 dos lados, e o bot que banca mais quanto mais difícil.
-func show_bet() -> void:
+	_menu_mode()
 	if not wallet.can_bet():
-		_menu("TÁ LISO!\nVocê tem R$ %d e precisa de R$ %d (ficha + aposta mínima).\nJoga no modo livre e volta depois." % [
-			wallet.money, Economy.FEE + Economy.STEP], [["Modo livre", show_free], ["Voltar", show_bots]])
-		return
-	_bet_choice = wallet.clamp_bet(_bet_choice)
-	var change := func(amount: int):
-		_bet_choice = wallet.clamp_bet(_bet_choice + amount)
-		show_bet()
-	var pick_level := func(step: int):
-		level = wrapi(level + step, 0, 3)
-		show_bet()
-	_menu("APOSTA\nVocê tem R$ %d  •  Ficha R$ %d\nContra: bot %s (banca %.1fx)\n\nSUA APOSTA: R$ %d\nSe ganhar, leva R$ %d" % [
-		wallet.money, Economy.FEE, BOT_NAMES[level], Economy.COVER[level], _bet_choice,
-		wallet.prize(_bet_choice, level)], [
-		[["- 5", change.bind(-Economy.STEP)], ["+ 5", change.bind(Economy.STEP)]],
-		[["< Bot", pick_level.bind(-1)], ["Bot >", pick_level.bind(1)]],
-		["10%% do que você tem (R$ %d)" % wallet.ten_percent(), func():
+		_betting = false
+	if _betting:
+		_bet_choice = wallet.clamp_bet(_bet_choice)
+	Menus.classic(hud, {
+		"pocket": _pocket(),
+		"betting": _betting,
+		"can_bet": wallet.can_bet(),
+		"broke_msg": "Tá liso! Valendo precisa de R$ %d (ficha + aposta mínima)." % (Economy.FEE + Economy.STEP),
+		"level": level,
+		"bet": _bet_choice,
+		"fee": Economy.FEE,
+		"cover": Economy.COVER,
+		"prize": wallet.prize(_bet_choice, level),
+		"cost": Economy.FEE + _bet_choice,
+	}, {
+		"back": show_title,
+		"mode": func(on: bool):
+			_betting = on
+			show_bots(),
+		"level": func(i: int):
+			level = i
+			show_bots(),
+		"step": func(direction: int):
+			_bet_choice = wallet.clamp_bet(_bet_choice + direction * Economy.STEP)
+			show_bots(),
+		"ten": func():
 			_bet_choice = wallet.ten_percent()
-			show_bet()],
-		["VALENDO! Pagar R$ %d" % (Economy.FEE + _bet_choice), func(): start_classic(level, _bet_choice)],
-		["Voltar", show_bots],
-	])
+			show_bots(),
+		"play": func():
+			if _betting:
+				start_classic(level, _bet_choice)
+			else:
+				start_classic(level),
+	})
 
-func show_radiola() -> void:
-	if not lobby.has_music():
-		_menu("RADIOLA\nSem disco na radiola", [["Voltar", show_menu]])
-		return
+## Revanche valendo: volta para a tela do clássico já no modo aposta.
+func show_bet() -> void:
+	_betting = true
+	show_bots()
+
+## Rei da Mesa: o mapa dos 8 andares e o que você leva pra corrida.
+func show_run() -> void:
+	_menu_mode()
+	var ups: Array = []
+	for id in Run.UPGRADES:
+		ups.append({"name": Run.UPGRADES[id].name, "level": run.up(id), "max": Run.UPGRADES[id].max})
+	Menus.run(hud, {"pocket": _pocket(), "lives": 1 + run.up("vida"), "ups": ups}, {
+		"back": show_title,
+		"start": start_run,
+		"shop": show_shop.bind(show_run),
+	})
+
+## Radiola (janela). back = para onde voltar (bar ou tela inicial).
+func show_radiola(back := Callable()) -> void:
+	if not back.is_valid():
+		back = show_menu
+	_menu_mode()
 	var redo := func(action: Callable):
 		action.call()
-		run.meta.music = lobby.volume
-		run.save()
-		show_radiola()
-	_menu("RADIOLA\n%s\nVolume: %d%%" % [lobby.music_status(), roundi(lobby.volume * 100)], [
-		["Próxima música", redo.bind(lobby.music_next)],
-		["Volume +", redo.bind(lobby.music_volume.bind(0.1))],
-		["Volume -", redo.bind(lobby.music_volume.bind(-0.1))],
-		["Continuar" if lobby.is_paused() else "Pausar", redo.bind(lobby.music_pause)],
-		["Ligar" if lobby.is_off() else "Desligar", redo.bind(lobby.music_power)],
-		["Voltar", show_menu],
-	])
+		show_radiola(back)
+	var status := "Sem disco"
+	if lobby.has_music():
+		status = "Desligada" if lobby.is_off() else ("Pausada" if lobby.is_paused() else "Tocando")
+	Menus.radiola(hud, {
+		"has_music": lobby.has_music(),
+		"status": status,
+		"song": lobby.song_name() if lobby.has_music() else "Sem disco na radiola",
+		"playing": lobby.has_music() and not lobby.is_off() and not lobby.is_paused(),
+		"paused": lobby.is_paused(),
+		"off": lobby.is_off(),
+		"volume": lobby.volume,
+	}, {
+		"back": back,
+		"pause": redo.bind(lobby.music_pause),
+		"next": redo.bind(lobby.music_next),
+		"power": redo.bind(lobby.music_power),
+		"volume": _set_volume.bind("music"),
+	})
 
-## Só troca a janela (não mexe no estado), então serve tanto no menu quanto na pausa.
+## Só troca a tela (não mexe no estado), então serve tanto no menu quanto na pausa.
 func show_options(back: Callable) -> void:
-	var step := func(key: String, amount: float):
-		run.meta[key] = clampf(snappedf(float(run.meta[key]) + amount, 0.1), 0.0, 1.0)
-		run.save()
-		_apply_volumes()
-		show_options(back)
-	hud.dialog("OPÇÕES\nMúsica: %d%%   •   Efeitos: %d%%" % [roundi(float(run.meta.music) * 100), roundi(float(run.meta.sfx) * 100)], [
-		["Música +", step.bind("music", 0.1)],
-		["Música -", step.bind("music", -0.1)],
-		["Efeitos +", step.bind("sfx", 0.1)],
-		["Efeitos -", step.bind("sfx", -0.1)],
-		["Voltar", back],
-	])
+	Menus.options(hud, {
+		"music": float(run.meta.music),
+		"sfx": float(run.meta.sfx),
+		"cam": View.CAM_NAMES[view.cam_mode],
+		"fullscreen": null if OS.has_feature("mobile") else _is_fullscreen(),
+	}, {
+		"back": back,
+		"music": _set_volume.bind("music"),
+		"sfx": _set_volume.bind("sfx"),
+		"cam": func():
+			hud.cam_button.text = view.cycle_camera()
+			run.meta.cam = view.cam_mode
+			run.save()
+			show_options(back),
+		"fullscreen": func():
+			_set_fullscreen(not _is_fullscreen())
+			show_options(back),
+	})
+
+## Barras de volume: aplica na hora e salva. key = "music" ou "sfx".
+func _set_volume(value: float, key: String) -> void:
+	run.meta[key] = clampf(value, 0.0, 1.0)
+	run.save()
+	_apply_volumes()
 
 func _apply_volumes() -> void:
-	lobby.volume = float(run.meta.music)
-	lobby.music_volume(0.0)
+	lobby.set_volume(float(run.meta.music))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Efeitos"), linear_to_db(maxf(float(run.meta.sfx), 0.0001)))
 
-## Loja de tacos: lista à direita e o taco escolhido girando na vitrine à esquerda.
+func _is_fullscreen() -> bool:
+	var m := DisplayServer.window_get_mode()
+	return m == DisplayServer.WINDOW_MODE_FULLSCREEN or m == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+func _set_fullscreen(on: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	run.meta.fullscreen = on
+	run.save()
+
+## Loja de tacos: o taco escolhido gira na vitrine à esquerda; lista e compra à direita.
 func show_skins() -> void:
 	_menu_mode()
-	view.preview_skin(wallet.skin)
-	var options: Array = []
+	if not Skins.LIST.has(_skin_sel):
+		_skin_sel = wallet.skin
+	view.preview_skin(_skin_sel)
+	var items: Array = []
 	for id in Skins.LIST:
 		var s: Dictionary = Skins.LIST[id]
-		var status := "EM USO" if wallet.skin == id else ("TEM" if wallet.owns(id) else "R$ %d" % s.price)
-		var row: Array = ["%s  •  %s  •  %s" % [s.name, Skins.RARITY[s.rarity].name, status], _skin_detail.bind(id)]
-		if s.rarity != "comum":
-			row.append(Skins.RARITY[s.rarity].color) # mítica roxa, lendária dourada
-		options.append(row)
-	options.append(["Voltar", func():
-		view.preview_skin("")
-		show_modes()])
-	hud.dialog("LOJA DE TACOS\nVocê tem R$ %d" % wallet.money, options, true)
+		items.append({"id": id, "name": s.name, "rarity": s.rarity, "color": Skins.RARITY[s.rarity].color,
+			"status": "EM USO" if wallet.skin == id else ("TEM" if wallet.owns(id) else "R$ %d" % s.price)})
+	var sel: Dictionary = Skins.LIST[_skin_sel]
+	var action := "Em uso ✓"
+	if wallet.skin != _skin_sel:
+		action = "Usar este taco" if wallet.owns(_skin_sel) else "Comprar por R$ %d" % sel.price
+	Menus.skins(hud, {
+		"pocket": _pocket(),
+		"sel": _skin_sel,
+		"items": items,
+		"detail": {"name": sel.name, "rarity": Skins.RARITY[sel.rarity].name, "color": Skins.RARITY[sel.rarity].color,
+			"desc": sel.desc, "action": action, "can": wallet.skin != _skin_sel},
+		"note": _skin_note,
+	}, {
+		"back": func():
+			_skin_sel = ""
+			_skin_note = ""
+			view.preview_skin("")
+			show_title(),
+		"select": func(id: String):
+			_skin_sel = id
+			_skin_note = ""
+			show_skins(),
+		"act": _skin_act,
+	})
 
-func _skin_detail(id: String, note := "") -> void:
-	var s: Dictionary = Skins.LIST[id]
-	view.preview_skin(id)
-	var actions: Array = []
+func _skin_act() -> void:
+	var id := _skin_sel
+	var price: int = Skins.LIST[id].price
 	if wallet.skin == id:
-		actions.append(["Em uso ✓", show_skins])
-	elif wallet.owns(id):
-		actions.append(["Usar este taco", func():
-			wallet.equip(id)
-			view.use_skin(id)
-			show_skins()])
+		return
+	if wallet.owns(id):
+		wallet.equip(id)
+		view.use_skin(id)
+		_skin_note = ""
+	elif wallet.buy_skin(id, price):
+		view.use_skin(id)
+		view.sfx.play("clink", 0.8)
+		_skin_note = "Comprado! Já está em uso."
 	else:
-		actions.append(["Comprar por R$ %d" % s.price, func():
-			if wallet.buy_skin(id, s.price):
-				view.use_skin(id)
-				view.sfx.play("clink", 0.8)
-				_skin_detail(id, "Comprado! Já está em uso.")
-			else:
-				_skin_detail(id, "Falta R$ %d. Ganhe umas apostas e volte." % (s.price - wallet.money))])
-	actions.append(["Voltar", show_skins])
-	var rarity: Dictionary = Skins.RARITY[s.rarity]
-	hud.dialog("%s\n[%s]\n%s%s\n\nVocê tem R$ %d" % [s.name, rarity.name.to_upper(), s.desc,
-		"\n" + note if note != "" else "", wallet.money], actions, true)
+		_skin_note = "Falta R$ %d. Ganhe umas apostas e volte." % (price - wallet.money)
+	show_skins()
 
-func show_shop() -> void:
-	var options: Array = []
+## Oficina: melhorias permanentes do Rei da Mesa. back = de onde veio (tela inicial ou Rei da Mesa).
+func show_shop(back := Callable()) -> void:
+	if not back.is_valid():
+		back = show_title
+	_menu_mode()
+	var items: Array = []
 	for id in Run.UPGRADES:
 		var u: Dictionary = Run.UPGRADES[id]
-		var text := "%s (%d/%d) - %d giz: %s" % [u.name, run.up(id), u.max, u.cost, u.desc]
-		options.append([text, func():
-			run.buy(id)
-			show_shop()])
-	options.append(["Voltar", show_modes])
-	_menu("OFICINA - você tem %d giz" % int(run.meta.chalk), options)
+		items.append({"id": id, "name": u.name, "desc": u.desc, "level": run.up(id), "max": u.max, "cost": u.cost})
+	Menus.shop(hud, {"pocket": _pocket(), "chalk": int(run.meta.chalk), "items": items}, {
+		"back": back,
+		"buy": func(id: String):
+			if run.buy(id):
+				view.sfx.play("chalk", 0.8)
+			show_shop(back),
+	})
 
 ## Pausa: no jogo contra o bot o tempo para; na rede a partida segue (o amigo não fica esperando).
 func show_pause() -> void:
@@ -324,14 +403,14 @@ func show_pause() -> void:
 	paused = mode != Mode.NET
 	hud.show_aim_controls(false)
 	hud.dialog("PAUSA", [
-		["Continuar", _resume],
+		["Continuar", _resume, Kit.FELT],
 		["Câmera: " + View.CAM_NAMES[view.cam_mode], func():
 			hud.cam_button.text = view.cycle_camera()
 			show_pause()],
 		["Opções", show_options.bind(show_pause)],
-		["Desistir e voltar pro bar", func():
+		["Desistir da partida", func():
 			view.sfx.play("cue_down", 0.8)
-			show_menu()],
+			show_title(), Kit.RED],
 	])
 
 func _toggle_pause() -> void:
@@ -344,6 +423,16 @@ func _resume() -> void:
 	paused = false
 	hud.close()
 	hud.show_aim_controls(state == State.AIM or state == State.PLACE)
+
+## Voltar (Esc, O do controle, voltar do Android): a tela aberta decide; sem tela, pausa a partida.
+func _go_back() -> void:
+	if hud.is_open():
+		if not hud.press_back() and state != State.MENU:
+			_resume()
+	elif state != State.MENU:
+		show_pause()
+	elif view.seated:
+		show_title()
 
 # ---------- Partidas ----------
 
@@ -378,11 +467,11 @@ func _start_floor() -> void:
 	_begin_table()
 	var intro := ""
 	if run.is_duel():
-		intro = "DUELO contra %s\nEncaçape suas bolas e a 8 antes dele" % run.duelist()
+		intro = "Duelo contra %s\nEncaçape suas bolas e a 8 antes dele" % run.duelist()
 	if run.boss() != "":
-		intro = "CHEFE\n%s\n%s" % [run.boss(), intro]
+		intro = "CHEFE: %s\n%s" % [run.boss(), intro]
 	if intro != "":
-		_menu(intro, [["Encarar", _next_turn]])
+		_menu("ANDAR %d\n%s" % [run.floor_num, intro], [["Encarar", _next_turn]], Kit.PURPLE)
 	else:
 		_next_turn()
 
@@ -676,8 +765,8 @@ func _match_over() -> void:
 				view.celebrate()
 			var again: Callable = show_bet if bet > 0 else start_classic.bind(level)
 			bet = 0
-			_menu(("VOCÊ VENCEU!" if won else "O bot venceu.") + money, [
-				["Revanche", again], ["Voltar pro bar", show_menu]])
+			_menu(("VOCÊ VENCEU!" if won else "O BOT VENCEU") + money, [
+				["Revanche", again], ["Menu principal", show_title]], Kit.FELT if won else Kit.RED)
 		Mode.NET:
 			var host := multiplayer.is_server()
 			if host:
@@ -685,8 +774,9 @@ func _match_over() -> void:
 			if won:
 				view.celebrate()
 			var options: Array = [["Revanche", _net_start_match]] if host else []
-			options.append(["Sair da sala", show_menu])
-			_menu(("VOCÊ VENCEU!" if won else "Seu amigo venceu.") + ("" if host else "\nQuem criou a sala pode pedir revanche"), options)
+			options.append(["Sair da sala", show_title])
+			_menu(("VOCÊ VENCEU!" if won else "SEU AMIGO VENCEU") + ("" if host else "\nQuem criou a sala pode pedir revanche"),
+				options, Kit.FELT if won else Kit.RED)
 		Mode.RUN:
 			if won:
 				_floor_cleared()
@@ -711,21 +801,26 @@ func _floor_cleared() -> void:
 	view.celebrate()
 	var gained := run.reward()
 	if run.floor_num >= Run.FLOORS:
-		_menu("VOCÊ É O NOVO REI DA MESA!\n+%d giz" % gained, [["Voltar pro bar", show_menu]])
+		_menu("NOVO REI DA MESA!\nVocê chegou ao trono.\n+%d giz" % gained, [["Menu principal", show_title]], Kit.FELT)
 		return
-	var options: Array = []
+	var offered: Array = []
 	for id in run.offer():
-		var perk: Dictionary = Run.PERKS[id]
-		options.append(["%s: %s" % [perk.name, perk.desc], _choose_perk.bind(id)])
-	_menu("Andar vencido! +%d giz\nEscolha um perk" % gained, options)
+		offered.append({"id": id, "name": Run.PERKS[id].name, "desc": Run.PERKS[id].desc})
+	if offered.is_empty(): # todos os perks no máximo: só segue
+		_menu("ANDAR VENCIDO!\n+%d giz" % gained, [["Próximo andar", func():
+			run.floor_num += 1
+			_start_floor()]], Kit.FELT)
+		return
+	_menu_mode()
+	Menus.perks(hud, "ANDAR VENCIDO!\n+%d giz  •  Escolha um perk" % gained, offered, _choose_perk)
 
 func _lost_life(result: String, why: String) -> void:
 	view.curse()
 	if result == "perdeu_vida":
-		_menu("%s\nVocê perdeu uma vida." % why, [["Repetir andar", _start_floor]])
+		_menu("PERDEU UMA VIDA\n%s\nVidas: %d" % [why, run.lives], [["Repetir andar", _start_floor]])
 	else:
-		_menu("FIM DA CORRIDA no andar %d" % run.floor_num, [
-			["Nova corrida", start_run], ["Oficina", show_shop], ["Voltar pro bar", show_menu]])
+		_menu("FIM DA CORRIDA\nVocê caiu no andar %d de %d." % [run.floor_num, Run.FLOORS], [
+			["Nova corrida", start_run], ["Oficina", show_shop.bind(show_run)], ["Menu principal", show_title]])
 
 func _choose_perk(id: String) -> void:
 	run.take(id)
@@ -739,12 +834,13 @@ func _choose_perk(id: String) -> void:
 
 func show_multiplayer() -> void:
 	_leave_online()
-	_menu("MULTIJOGADOR\nUm cria a sala, o outro entra", [
-		["Criar sala", _host_room],
-		["Salas na mesma Wi-Fi", show_lan_rooms],
-		["Entrar com código", _ask_code],
-		["Voltar pro bar", show_menu],
-	])
+	_menu_mode()
+	Menus.multiplayer_page(hud, _pocket(), {
+		"back": show_title,
+		"host": _host_room,
+		"lan": show_lan_rooms,
+		"code": _ask_code,
+	})
 
 func _host_room() -> void:
 	if net.host() != OK:
@@ -756,7 +852,7 @@ func _host_room() -> void:
 
 func _show_room() -> void:
 	var lan := Net.lan_ip()
-	_menu("SALA CRIADA - esperando seu amigo\n\nMesma Wi-Fi: %s\n%s" % [
+	_menu("SALA CRIADA\nEsperando seu amigo...\n\nMesma Wi-Fi: %s\n%s" % [
 		Net.encode(lan) if lan != "" else "sem Wi-Fi", _internet_line], [["Cancelar", show_multiplayer]])
 
 func _on_internet_ready(code: String, problem: String) -> void:
@@ -813,11 +909,11 @@ func _net_lost() -> void:
 	if mode != Mode.NET:
 		return
 	_leave_online()
-	_menu("A conexão caiu.", [["Voltar pro bar", show_menu]])
+	_menu("A CONEXÃO CAIU\nA partida foi encerrada.", [["Menu principal", show_title]])
 
 func _net_start_match() -> void:
 	if multiplayer.get_peers().is_empty():
-		_menu("Seu amigo saiu da sala.", [["Voltar pro bar", show_menu]])
+		_menu("SEU AMIGO SAIU\nA sala foi fechada.", [["Menu principal", show_title]])
 		return
 	mode = Mode.NET
 	me = 0
@@ -892,19 +988,17 @@ func _net_aim(dir: Vector2, strength: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and hud: # botão "voltar" do Android
-		if state != State.MENU:
-			_toggle_pause()
-		elif view.seated and not hud.is_open():
-			show_title()
-		else:
-			show_menu()
+		_go_back()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if (event is InputEventJoypadButton or event is InputEventJoypadMotion) and _pad_buttons(event):
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and state != State.MENU:
-		_toggle_pause()
+	# Esc: voltar nas telas e pausar na partida. Sentado no bar sem tela aberta, o Esc é do lobby (solta o mouse).
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE \
+			and (state != State.MENU or hud.is_open()):
+		_go_back()
+		get_viewport().set_input_as_handled()
 		return
 	if paused or hud.is_open() or (state != State.AIM and state != State.PLACE):
 		return
