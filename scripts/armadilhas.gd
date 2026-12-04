@@ -7,13 +7,15 @@ const Table := preload("res://scripts/physics.gd")
 const Toon := preload("res://scripts/toon.gd")
 
 var _nodes: Array[Node3D] = [] ## Mesmo índice de table.traps.
+var _covers: Array[Node3D] = [] ## Cartola/coroa em cima das caçapas tampadas.
 var _time := 0.0
 
 ## Monta uma peça para cada armadilha da mesa (chamado ao montar as bolas).
 func build(table: Table) -> void:
-	for n in _nodes:
+	for n in _nodes + _covers:
 		n.queue_free()
 	_nodes.clear()
+	_covers.clear()
 	for t in table.traps:
 		var node := Node3D.new()
 		node.position = Vector3(t.pos.x, 0.0, t.pos.y)
@@ -45,6 +47,31 @@ func sync(table: Table, delta: float) -> void:
 			var spark := node.get_node_or_null("Faisca")
 			if spark:
 				spark.scale = Vector3.ONE * (0.7 + 0.5 * absf(sin(_time * 17.0)))
+
+## Chapéu em cima das caçapas tampadas (table.closed). Ele cai de cima, com um quiquinho.
+func cover(table: Table, look: String) -> void:
+	for n in _covers:
+		n.queue_free()
+	_covers.clear()
+	var all := table.pockets()
+	for i in table.closed:
+		var p: Vector2 = all[i]
+		var hat := Node3D.new()
+		hat.position = Vector3(p.x, 0.5, p.y)
+		add_child(hat)
+		if look == "coroa":
+			Toon.cyl(hat, 0.07, 0.07, 0.05, Vector3(0, 0.025, 0), Color("ffc300"), 0.005, 0.3)
+			for k in 6:
+				var a := TAU * k / 6.0
+				Toon.cyl(hat, 0.0, 0.018, 0.045, Vector3(cos(a) * 0.062, 0.07, sin(a) * 0.062), Color("ffc300"), 0.004, 0.3)
+				Toon.add(hat, _ball(0.009), Color("ef233c"), Vector3(cos(a) * 0.072, 0.025, sin(a) * 0.072), 0.002)
+		else: # cartola preta com fita vermelha
+			Toon.cyl(hat, 0.1, 0.1, 0.012, Vector3(0, 0.006, 0), Color("1d1020"), 0.005)
+			Toon.cyl(hat, 0.062, 0.062, 0.13, Vector3(0, 0.07, 0), Color("1d1020"), 0.005)
+			Toon.cyl(hat, 0.063, 0.063, 0.025, Vector3(0, 0.025, 0), Color("9b2226"), 0.0)
+		var tw := create_tween()
+		tw.tween_property(hat, "position:y", 0.0, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_covers.append(hat)
 
 ## Leva um "tranco" quando a bola bate (o copo balança, o caranguejo pula).
 func bump(table: Table, pos: Vector2) -> void:
@@ -126,6 +153,22 @@ func _make(node: Node3D, look: String, r: float) -> void:
 				arm.material_override = Toon.glow(Color("e0aaff"), 2.0)
 				arm.position = Vector3(0, 0.005, 0)
 				arm.rotation.y = k * TAU / 3.0
+		"croche": # paninho de crochê da vó: renda branca em anéis, com furinhos
+			for ring in 3:
+				var rr := r * (0.35 + ring * 0.32)
+				var lace := MeshInstance3D.new()
+				var torus := TorusMesh.new()
+				torus.inner_radius = rr - 0.012
+				torus.outer_radius = rr
+				lace.mesh = torus
+				lace.material_override = Toon.material(Color("fbf3e4"), 0.95)
+				lace.scale = Vector3(1, 0.12, 1)
+				lace.position.y = 0.002
+				node.add_child(lace)
+			for k in 12: # biquinhos na borda
+				var a := TAU * k / 12.0
+				Toon.cyl(node, 0.012, 0.012, 0.002, Vector3(cos(a) * r, 0.002, sin(a) * r), Color("fbf3e4"), 0.0, 0.95)
+			Toon.cyl(node, r * 0.2, r * 0.2, 0.002, Vector3(0, 0.002, 0), Color("fbf3e4"), 0.0, 0.95)
 		_: # zonas que freiam: poça de cerveja, areia, lama (manchas achatadas no pano)
 			var colors := {"poca": Color("b8741a"), "areia": Color("cdb48a"), "lama": Color("5e3b1f")}
 			var color: Color = colors.get(look, Color("e09f3e"))

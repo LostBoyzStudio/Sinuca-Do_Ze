@@ -9,7 +9,8 @@
 script = ExtResource("2_m0kkd")
 mundo = ExtResource("1_1g88f")
 tipo = 1
-bolas = 2
+bolas = 4
 segundo_andar = true
 personagem = ExtResource("9_rival")
 adversario = "Tião Malandro"
+manha = 1

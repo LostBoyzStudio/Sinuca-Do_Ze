@@ -16,6 +16,10 @@ enum Tipo { DESAFIO, DUELO }
 @export var adversario := "" ## Nome do bot.
 @export var personagem: PackedScene ## Quem fica em pé ao lado da mesa (cenas/personagens/*.tscn).
 @export_enum("Fácil", "Médio", "Difícil") var nivel_do_bot := 0
+## O jeito dele de complicar (scripts/manhas.gd): Ajeitadinha = empurra bola dele escondido;
+## Cartola = tampa uma caçapa na sua vez; Crochê = deixa paninhos que freiam a bola;
+## Lei do Rei = tampa uma caçapa e joga de novo quando erra.
+@export_enum("Nenhuma", "Ajeitadinha", "Cartola", "Crochê", "Lei do Rei") var manha := 0
 
 @export_group("Chefe")
 @export var chefe := "" ## Texto do chefe ("O Avarento: caçapas apertadas"). Vazio = andar normal.

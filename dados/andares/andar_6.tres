@@ -9,8 +9,9 @@
 script = ExtResource("2_ekbmh")
 mundo = ExtResource("1_02hus")
 tipo = 1
-bolas = 4
+bolas = 6
 segundo_andar = true
 personagem = ExtResource("9_rival")
 adversario = "Dona Sinuca"
 nivel_do_bot = 2
+manha = 3

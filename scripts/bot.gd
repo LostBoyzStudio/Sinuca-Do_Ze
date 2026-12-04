@@ -24,7 +24,7 @@ static func choose(table: Table, targets: Array, level: int) -> Dictionary:
 	var best_score := -INF
 	for num in targets:
 		var obj: Dictionary = table.ball(num)
-		for p in table.pockets():
+		for p in table.open_pockets():
 			var to_pocket: Vector2 = (p - obj.pos).normalized()
 			var ghost: Vector2 = obj.pos - to_pocket * 2.0 * Table.R
 			var aim: Vector2 = ghost - cue.pos

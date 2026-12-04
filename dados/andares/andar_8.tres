@@ -9,7 +9,7 @@
 script = ExtResource("2_3r55g")
 mundo = ExtResource("1_vx540")
 tipo = 1
-bolas = 5
+bolas = 7
 segundo_andar = true
 personagem = ExtResource("9_rival")
 adversario = "O Rei da Mesa"
@@ -17,3 +17,4 @@ nivel_do_bot = 2
 chefe = "O Rei da Mesa: pano pesado e caçapas apertadas"
 cacapas = 0.85
 atrito_extra = 0.25
+manha = 4

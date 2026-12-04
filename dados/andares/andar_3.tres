@@ -6,4 +6,4 @@
 [resource]
 script = ExtResource("2_iw7iv")
 mundo = ExtResource("1_0q8oy")
-bolas = 5
+bolas = 7

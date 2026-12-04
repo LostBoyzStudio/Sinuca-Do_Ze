@@ -32,6 +32,7 @@ var spin := Vector2.ZERO
 ## (scripts/dados/armadilha_dados.gd). O 3D só desenha (scripts/armadilhas.gd).
 enum Trap { POST, STICKY, CRITTER, BOMB, PORTAL }
 var traps: Array = []
+var closed: Array = [] ## Caçapas tampadas (índices de pockets()): a cartola do Avarento, a coroa do Rei.
 var _clock := 0.0 ## Tempo de bola rolando: o bicho só anda enquanto a mesa está viva.
 # Registro da tacada atual
 var first_hit := -1
@@ -43,6 +44,17 @@ var events: Array = []
 func pockets() -> Array:
 	return [Vector2(-HALF_W, -HALF_H), Vector2(0, -HALF_H - 0.012), Vector2(HALF_W, -HALF_H),
 		Vector2(-HALF_W, HALF_H), Vector2(0, HALF_H + 0.012), Vector2(HALF_W, HALF_H)]
+
+## Caçapas abertas (sem cartola em cima). Na tampada a bola bate como numa tabela.
+func open_pockets() -> Array:
+	if closed.is_empty():
+		return pockets()
+	var list: Array = []
+	var all := pockets()
+	for i in all.size():
+		if not closed.has(i):
+			list.append(all[i])
+	return list
 
 func add_ball(num: int, pos: Vector2) -> void:
 	balls.append({"num": num, "pos": pos, "vel": Vector2.ZERO, "alive": true})
@@ -92,7 +104,7 @@ func _move(dt: float) -> void:
 		if b.num == 0:
 			spin *= exp(-speed * dt * 0.4) # o efeito se gasta conforme a branca rola
 		var mouth = null
-		for p in pockets():
+		for p in open_pockets():
 			var dist: float = b.pos.distance_to(p)
 			if dist < pocket_radius:
 				_pot(b, p)
@@ -372,13 +384,13 @@ func _trace(from: Vector2, d: Vector2) -> Dictionary:
 				axis = k
 	var to := from + d * t
 	var r2 := pocket_radius * pocket_radius
-	for p in pockets():
+	for p in open_pockets():
 		var rel: Vector2 = p - from
 		var along := rel.dot(d)
 		var miss := rel.length_squared() - along * along
 		if along > 0.0 and along < t + pocket_radius and miss < r2:
 			return {"to": from + d * maxf(0.0, along - sqrt(r2 - miss)), "axis": axis, "pocket": true}
-	for p in pockets():
+	for p in open_pockets():
 		if to.distance_to(p) < pocket_radius * 1.7: # sem tabela na boca da caçapa
 			return {"to": to, "axis": axis, "pocket": true}
 	return {"to": to, "axis": axis, "pocket": false}

@@ -82,9 +82,9 @@ enum Distracao { CELULAR, CERVEJA, TV }
 		distracao = value
 		_show_props()
 ## Segundos olhando a mesa antes de se distrair (mínimo, máximo).
-@export var tempo_olhando := Vector2(1.2, 2.8)
+@export var tempo_olhando := Vector2(3.0, 5.5)
 ## Segundos distraído (mínimo, máximo).
-@export var tempo_distraido := Vector2(2.2, 4.5)
+@export var tempo_distraido := Vector2(1.4, 2.6)
 ## Segundos virando a cabeça de volta: o aviso. Menor = adversário mais esperto.
 @export_range(0.2, 2.0, 0.05) var aviso := 0.8
 

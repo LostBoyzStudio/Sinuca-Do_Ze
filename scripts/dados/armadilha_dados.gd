@@ -10,7 +10,7 @@ extends Resource
 ## a bola entra numa e sai na outra.
 @export_enum("Obstáculo", "Grude", "Bicho", "Bombinha", "Portal") var tipo := 0
 ## Como ela aparece (scripts/armadilhas.gd desenha cada uma).
-@export_enum("copo", "poca", "balde", "areia", "caranguejo", "garrafa", "lama", "bombinha", "pedra", "cratera") var aparencia := "copo"
+@export_enum("copo", "poca", "balde", "areia", "caranguejo", "garrafa", "lama", "bombinha", "pedra", "cratera", "croche") var aparencia := "copo"
 @export var nome := "" ## Como o jogo chama ela na abertura do andar ("Copo americano").
 @export_range(0, 6) var quantidade := 1 ## No 1º andar do mundo (portal: pares).
 @export_range(0, 6) var quantidade_segundo_andar := 2 ## No 2º andar do mundo (o mais difícil).

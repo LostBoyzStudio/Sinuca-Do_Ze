@@ -16,6 +16,7 @@ const Skins := preload("res://scripts/skins.gd")
 const Kit := preload("res://scripts/ui_kit.gd")
 const Menus := preload("res://scripts/menus.gd")
 const Cheat := preload("res://scripts/trapaca.gd")
+const Manhas := preload("res://scripts/manhas.gd")
 ## O adversário do clássico: um boneco de madeira (é ele quem vigia a trapaça).
 const DUMMY := preload("res://cenas/personagens/boneco.tscn")
 const BOT_NAMES := ["fácil", "médio", "difícil"]
@@ -28,6 +29,8 @@ enum Mode { CLASSIC, RUN, NET }
 var table := Table.new()
 var rules: Rules ## Só existe quando há adversário (clássico, duelo do roguelite, rede).
 var cheat := Cheat.new() ## Trapaça da partida atual (bola na mão, castigo).
+var manhas := Manhas.new() ## O jeito do adversário do roguelite de complicar (cartola, crochê...).
+var _caught_sneak := false ## Apertou PEGA LADRÃO! a tempo.
 var run := Run.new()
 var wallet := Economy.new()
 var bet := 0 ## Dinheiro em jogo na partida atual (0 = modo livre).
@@ -118,6 +121,7 @@ func _ready() -> void:
 	hud.pause_pressed.connect(show_pause)
 	hud.camera_pressed.connect(func(): hud.cam_button.text = view.cycle_camera())
 	hud.cheat_pressed.connect(_on_cheat_pressed)
+	hud.catch_pressed.connect(_on_catch_pressed)
 	_apply_volumes()
 	table.rack(range(1, 16))
 	view.build_balls(table)
@@ -457,6 +461,7 @@ func start_classic(bot_level: int, stake := 0) -> void:
 	if stake > 0:
 		wallet.pay_in(stake)
 	rules = Rules.new()
+	manhas = Manhas.new()
 	table = Table.new()
 	table.rack(CLASSIC_RACK)
 	view.set_mood(0)
@@ -475,6 +480,7 @@ func _start_floor() -> void:
 	table = Table.new()
 	run.setup_floor(table)
 	rules = Rules.new() if run.is_duel() else null
+	manhas = Manhas.new(run.floor_data().manha if run.is_duel() else 0)
 	level = run.bot_level()
 	view.set_mood(2 if run.boss() != "" else 1)
 	var world := run.world()
@@ -491,6 +497,8 @@ func _start_floor() -> void:
 		lines.append("Na mesa: " + ", ".join(traps) + ".")
 	if run.is_duel():
 		lines.append("Duelo contra %s: encaçape suas bolas e a 8 antes dele." % run.duelist())
+		if manhas.describe(run.duelist()) != "":
+			lines.append(manhas.describe(run.duelist()))
 	if lines.is_empty():
 		_next_turn()
 		return
@@ -532,9 +540,16 @@ func _next_turn() -> void:
 		view.rival_go_home()
 	if view.rival: # na sua vez ele vigia (e se distrai); na dele, só olha a mesa
 		view.rival.vigiar(rules != null and rules.turn == me)
-	if mode == Mode.RUN: # praia: o vento muda a cada vez; setas no pano mostram vento + ladeira
+	if mode == Mode.RUN: # praia: o vento muda a cada vez; o pano mostra vento + ladeira
 		run.shuffle_wind(table)
 		view.show_flow(table.wind, table.tilt)
+		if rules: # manha do adversário: cartola/coroa na sua vez, tira na dele
+			var news := manhas.my_turn(table, rules, me) if rules.turn == me else ""
+			if rules.turn != me:
+				manhas.rival_turn(table)
+			view.traps.cover(table, manhas.cover_look())
+			if news != "":
+				view.announce(news, Color("ffc300"))
 	view.wear(rival_skin if rules and rules.turn != me else wallet.skin)
 	_update_info()
 	if rules and rules.turn != me:
@@ -658,6 +673,8 @@ func _bot_turn() -> void:
 	if rules.ball_in_hand:
 		_bot_place(choices)
 		view.sync(table, 0.0)
+	elif await _sneak(choices):
+		return # pego no flagra: perdeu a vez
 	var shot := Bot.choose(table, choices, level)
 	var walk := view.rival_go_shoot(table.ball(0).pos, shot.dir)
 	if not await _wait(walk + 0.35):
@@ -677,6 +694,47 @@ func _bot_turn() -> void:
 		view.rival.soltar()
 	if await _wait(0.5) and state == State.ROLLING:
 		view.rival_go_home() # volta para o lugar enquanto as bolas rolam
+
+## Ajeitadinha (Tião Malandro): antes de tacar, ele empurra uma bola dele para perto da caçapa.
+## A bola desliza devagar e o botão PEGA LADRÃO! aparece: pegou a tempo, a bola volta e ele
+## perde a vez. Devolve true se ele foi pego (a vez já passou).
+func _sneak(choices: Array) -> bool:
+	var pick := manhas.sneak_pick(table, choices)
+	if pick.is_empty():
+		return false
+	var ball: Dictionary = table.ball(pick.num)
+	var id := match_id
+	_caught_sneak = false
+	hud.catch_button.visible = true
+	var slide := create_tween()
+	slide.tween_method(func(p: Vector2):
+		ball.pos = p
+		view.sync(table, 0.0), pick.from, pick.to, 0.9).set_trans(Tween.TRANS_SINE)
+	var left := 1.7 # tempo para reagir
+	while left > 0.0 and not _caught_sneak:
+		if not await _wait(0.05):
+			slide.kill()
+			hud.catch_button.visible = false
+			return true
+		left -= 0.05
+	hud.catch_button.visible = false
+	if id != match_id or not _caught_sneak:
+		return false
+	slide.kill()
+	ball.pos = pick.from
+	view.sync(table, 0.0)
+	view.announce("PEGO NO FLAGRA!", Color("ef233c"))
+	view.sfx.play("lose", 0.6, 1.3)
+	if view.rival:
+		view.rival.lamentar()
+	rules.turn = me
+	rules.ball_in_hand = true # o castigo dele: bola na sua mão
+	await _wait(0.9)
+	_next_turn()
+	return true
+
+func _on_catch_pressed() -> void:
+	_caught_sneak = true
 
 ## Coloca a branca alinhada atrás de uma bola alvo, na direção de uma caçapa.
 func _bot_place(choices: Array) -> void:
@@ -866,6 +924,11 @@ func _after_shot() -> void:
 	if rules.winner >= 0:
 		_match_over()
 		return
+	if shooter != me and manhas.after_rival_shot(table):
+		view.traps.build(table) # Dona Sinuca deixou mais um paninho
+		view.announce("CROCHÊ NA MESA!", Color("fbf3e4"))
+	if manhas.rival_again(rules, shooter, me):
+		view.announce("LEI DO REI: DE NOVO!", Color("c77dff"))
 	if table.potted.has(0):
 		table.respot_cue()
 		view.sync(table, 0.0)
@@ -1141,6 +1204,7 @@ func _net_start_match() -> void:
 	mode = Mode.NET
 	me = 0
 	rules = Rules.new()
+	manhas = Manhas.new()
 	table = Table.new()
 	table.rack(CLASSIC_RACK)
 	view.set_mood(0)
@@ -1153,6 +1217,7 @@ func _net_begin() -> void:
 	mode = Mode.NET
 	me = 1
 	rules = Rules.new()
+	manhas = Manhas.new()
 	table = Table.new()
 	table.rack(CLASSIC_RACK)
 	view.set_mood(0)

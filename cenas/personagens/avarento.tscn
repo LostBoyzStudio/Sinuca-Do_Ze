@@ -11,4 +11,5 @@ oculos = true
 barriga = 1.4
 distracao = 0
 aviso = 0.7
-tempo_olhando = Vector2(1.6, 3.2)
+tempo_olhando = Vector2(3.5, 6.0)
+tempo_distraido = Vector2(1.2, 2.2)

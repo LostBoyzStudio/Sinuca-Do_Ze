@@ -10,4 +10,5 @@ cabelo = Color(0.2392, 0.1137, 0.0588, 1)
 oculos = true
 distracao = 2
 aviso = 0.6
-tempo_distraido = Vector2(1.8, 3.5)
+tempo_olhando = Vector2(4.0, 6.5)
+tempo_distraido = Vector2(1.0, 2.0)

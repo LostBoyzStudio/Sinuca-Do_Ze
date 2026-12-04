@@ -15,3 +15,5 @@ adversario = "O Avarento"
 nivel_do_bot = 1
 chefe = "O Avarento: caçapas apertadas"
 cacapas = 0.85
+bolas = 5
+manha = 2

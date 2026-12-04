@@ -22,6 +22,7 @@ signal fine(angle: float)
 signal pause_pressed
 signal camera_pressed
 signal cheat_pressed
+signal catch_pressed
 
 var info: Label ## Texto solto do topo (só fora da partida: fichas no bar). Na partida quem fala é o placar.
 var placar: Placar ## Placar da partida no topo (duelo ou desafio).
@@ -34,6 +35,7 @@ var spin_pad: Widgets.SpinPad
 var wheel: Widgets.FineWheel
 var cam_button: Button
 var cheat_button: Button ## Trapacear / Pronto (só contra adversário com personagem).
+var catch_button: Button ## PEGA LADRÃO! (o adversário malandro mexeu numa bola).
 var eye: Widgets.Eye ## Para onde o adversário está olhando.
 var _pause_button: Button
 var _shade: ColorRect ## Escurece o jogo atrás da janela (e segura os toques).
@@ -103,6 +105,9 @@ func _ready() -> void:
 	spin_pad.changed.connect(spin_changed.emit)
 	cheat_button = Kit.button(self, "Trapacear", cheat_pressed.emit, Kit.RED, 24, "trapacear")
 	_place(cheat_button, Vector4(0, 1, 0, 1), Vector4(16, -84, 216, -16))
+	catch_button = Kit.button(self, "PEGA LADRÃO!", catch_pressed.emit, Kit.RED, 34, "pega")
+	_place(catch_button, Vector4(0.5, 1, 0.5, 1), Vector4(-190, -130, 190, -40))
+	catch_button.visible = false
 	eye = Widgets.Eye.new()
 	_place(eye, Vector4(1, 0, 1, 0), Vector4(-150, 96, -20, 226))
 
@@ -136,6 +141,7 @@ func show_match(on: bool) -> void:
 		callout("")
 		show_aim_controls(false)
 		show_cheat(false, false)
+		catch_button.visible = false
 
 ## Aviso amarelo no rodapé ("" esconde).
 func callout(text: String) -> void:
