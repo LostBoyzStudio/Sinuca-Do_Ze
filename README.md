@@ -14,6 +14,19 @@ Sinuca 3D para Android feita em Godot 4.4.
 4. Projeto > Exportar > Adicionar > Android. Defina o nome do pacote.
 5. Exportar Projeto (com "Exportar com Depuração" marcado) e instale o `.apk` no celular.
 
+## Releases automáticos (APK + AppImage)
+O workflow `.github/workflows/release.yml` gera o **APK** (Android) e o **AppImage** (Linux) e anexa os dois
+ao release do GitHub, junto do executável Linux solto (usado pelo Flatpak) e um `SHA256SUMS.txt`.
+
+- **Publicar uma versão:** `git tag v1.1 && git push origin v1.1`. O `versionCode` do Android sai da tag (`v1.2.3` → `10203`).
+- **Só testar o build:** Actions > Release > Run workflow, com a tag vazia (os arquivos ficam nos artefatos da execução).
+- **Assinatura do APK:** cadastre em Settings > Secrets and variables > Actions o mesmo keystore usado no editor:
+  `ANDROID_KEYSTORE_BASE64` (`base64 -w0 minha.keystore`), `ANDROID_KEYSTORE_ALIAS` e `ANDROID_KEYSTORE_PASSWORD`.
+  Sem eles o APK sai com uma chave descartável: instala, mas não atualiza por cima de uma versão anterior.
+- As músicas da radiola não estão no repositório, então os builds do CI saem sem elas.
+- AppImage na mão: `packaging/appimage/build-appimage.sh build/lojas/SinucaDoZe.x86_64 build/SinucaDoZe-x86_64.AppImage`
+  (precisa do [appimagetool](https://github.com/AppImage/appimagetool/releases)).
+
 ## Como jogar
 Arraste na mesa para mirar, use `<` e `>` para ajuste fino, escolha a força e toque em TACADA.
 
